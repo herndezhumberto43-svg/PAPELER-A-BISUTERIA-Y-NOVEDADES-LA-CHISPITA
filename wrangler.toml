@@ -26,6 +26,6 @@ database_id = "7c0dd7eb-6ea8-48f1-a264-05044766dc7e"   # <-- pega aquí el ID de
 # Opcional: la tienda funciona sin fotos (muestra un ícono por categoría).
 # Para activarlas: crea el bucket "la-chispita-imagenes" en Cloudflare > R2
 # y BORRA el símbolo "#" del inicio de las 3 líneas siguientes.
-# [[r2_buckets]]
-# binding = "IMAGES"
-# bucket_name = "la-chispita-imagenes"
+[[r2_buckets]]
+binding = "IMAGES"
+bucket_name = "la-chispita-imagenes"
