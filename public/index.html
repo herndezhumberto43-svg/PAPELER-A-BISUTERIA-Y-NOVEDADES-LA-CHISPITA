@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Papelería, Bisutería Y Novedades La Chispita</title>
+  <meta name="description" content="Papelería, bisutería y novedades en Mérida, Yucatán. Haz tu pedido por WhatsApp: entrega a domicilio o recoge en tienda.">
+  <meta name="theme-color" content="#0A0A0D">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/favicon.ico" sizes="any">
+  <link rel="icon" href="/icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="La Chispita">
+  <meta property="og:title" content="Papelería, Bisutería Y Novedades La Chispita">
+  <meta property="og:description" content="Papelería, bisutería y novedades en Mérida. Pide por WhatsApp.">
+  <meta property="og:image" content="/icons/og-image.jpg">
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/config.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#catalogo">Saltar al catálogo</a>
+
+  <!-- ===== Encabezado ===== -->
+  <header class="topbar">
+    <div class="topbar-row wrap">
+      <a class="brand" href="/" aria-label="Inicio">
+        <img src="/icons/logo-256.jpg" alt="" width="48" height="48">
+        <span class="brand-name">Papelería, Bisutería Y Novedades <b>La Chispita</b></span>
+      </a>
+      <div class="top-actions">
+        <button class="btn-install" id="btnInstallTop" hidden>Instalar app</button>
+        <button class="icon-btn cart-btn" id="btnCart" aria-label="Abrir carrito">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 10.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 1.9-1.4L21 8H6.2"/><circle cx="10" cy="20" r="1.4"/><circle cx="17" cy="20" r="1.4"/></svg>
+          <span class="badge" id="cartCount" hidden>0</span>
+        </button>
+        <button class="icon-btn" id="btnMenu" aria-label="Abrir menú" aria-controls="menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="wrap search-row">
+      <label class="search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Buscar por nombre, código o categoría…" autocomplete="off" enterkeyhint="search" aria-label="Buscar productos">
+      </label>
+      <nav class="chips" id="chips" aria-label="Categorías">
+        <button class="chip active" data-cat="todos">Todos</button>
+        <button class="chip" data-cat="papeleria">Papelería</button>
+        <button class="chip" data-cat="bisuteria">Bisutería</button>
+        <button class="chip" data-cat="novedades">Novedades</button>
+        <button class="chip chip-hot" data-cat="ofertas">🔥 Ofertas</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Barra de administrador (solo con PIN) -->
+  <div class="adminbar" id="adminBar" hidden>
+    <div class="wrap adminbar-row">
+      <span class="admin-tag">🔓 Modo administrador</span>
+      <button class="btn btn-sm" id="btnNewProduct">+ Producto / Buscar código</button>
+      <button class="btn btn-sm btn-ghost" id="btnPromo">⭐ Oferta destacada</button>
+      <button class="btn btn-sm btn-ghost" id="btnLogout">Salir</button>
+    </div>
+  </div>
+
+  <main>
+    <!-- Banner de ofertas (se llena automáticamente) -->
+    <section class="wrap" id="promoWrap" hidden>
+      <div class="promo-banner">
+        <div>
+          <p class="promo-kicker" id="promoKicker">OFERTA ACTIVA</p>
+          <h2 id="promoTitle"></h2>
+          <p id="promoMsg"></p>
+        </div>
+        <button class="btn btn-light" id="promoCta">Ver ofertas</button>
+      </div>
+    </section>
+
+    <!-- Escaparate giratorio -->
+    <section class="showcase" id="showcase" hidden aria-label="Destacados y ofertas">
+      <div class="wrap showcase-head">
+        <h2>Destacados <span class="spark">✦</span></h2>
+        <p class="muted small">Toca o pasa el cursor para pausar</p>
+      </div>
+      <div class="marquee" id="marquee" tabindex="0">
+        <div class="marquee-track" id="marqueeTrack"></div>
+      </div>
+    </section>
+
+    <!-- Catálogo -->
+    <section class="wrap" id="catalogo" aria-live="polite">
+      <div class="catalog-head">
+        <h2 id="catalogTitle">Todos los productos</h2>
+        <span class="muted small" id="catalogCount"></span>
+      </div>
+      <div class="grid" id="grid"></div>
+      <div class="state" id="state" hidden></div>
+      <div id="sentinel" aria-hidden="true"></div>
+      <div class="center"><button class="btn btn-ghost" id="btnMore" hidden>Cargar más</button></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p><b>La Chispita</b> · <span data-t="direccion"></span></p>
+      <p class="small muted">
+        <button class="linkish" data-legal="terminos">Términos y condiciones</button> ·
+        <button class="linkish" data-legal="privacidad">Aviso de privacidad</button> ·
+        <button class="linkish" data-legal="cookies">Cookies y almacenamiento</button>
+      </p>
+    </div>
+  </footer>
+
+  <!-- ===== Menú lateral ===== -->
+  <dialog class="drawer drawer-right" id="menu" aria-label="Menú">
+    <div class="drawer-head">
+      <h2>Menú</h2>
+      <button class="icon-btn" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <div class="drawer-body">
+      <section class="card about">
+        <div class="about-head">
+          <img src="/icons/logo-256.jpg" alt="Logo de La Chispita" width="64" height="64">
+          <div>
+            <p class="eyebrow">Dónde estamos</p>
+            <h3>Papelería, Bisutería Y Novedades La Chispita</h3>
+          </div>
+        </div>
+        <p>📍 <a id="mapLink" target="_blank" rel="noopener"><span data-t="direccion"></span></a></p>
+        <div class="hours" id="hours"></div>
+        <a class="btn btn-wa" id="waLink" target="_blank" rel="noopener">WhatsApp <span data-t="whatsappVisible"></span></a>
+      </section>
+
+      <section class="card" id="installCard">
+        <h3>📲 Instala la app</h3>
+        <p class="small muted">Tenla a un toque, como cualquier otra app.</p>
+        <button class="btn" id="btnInstall" hidden>Instalar app</button>
+        <details class="small">
+          <summary>¿Cómo instalarla?</summary>
+          <p><b>iPhone (Safari):</b> toca <b>Compartir</b> <span aria-hidden="true">⎋</span> y luego <b>“Agregar a pantalla de inicio”</b>.</p>
+          <p><b>Android (Chrome):</b> toca <b>⋮</b> y luego <b>“Instalar app”</b> o <b>“Agregar a pantalla principal”</b>.</p>
+          <p><b>Computadora (Chrome/Edge):</b> clic en el ícono de instalar en la barra de direcciones.</p>
+        </details>
+      </section>
+
+      <nav class="menu-links">
+        <button data-legal="terminos">Términos y condiciones</button>
+        <button data-legal="privacidad">Aviso de privacidad</button>
+        <button data-legal="cookies">Cookies y almacenamiento local</button>
+      </nav>
+
+      <div class="menu-admin">
+        <button class="lock-btn" id="btnAdmin" aria-label="Acceso administrador">🔒</button>
+        <button class="btn btn-sm btn-ghost" id="btnChangePin" hidden>Cambiar PIN</button>
+        <button class="btn btn-sm btn-ghost" id="btnLogout2" hidden>Salir de administrador</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- ===== Carrito ===== -->
+  <dialog class="drawer drawer-right" id="cart" aria-label="Carrito">
+    <div class="drawer-head">
+      <h2>Tu pedido</h2>
+      <button class="icon-btn" data-close aria-label="Cerrar">✕</button>
+    </div>
+    <div class="drawer-body">
+      <div id="cartItems"></div>
+      <p class="state" id="cartEmpty">Tu carrito está vacío. ¡Agrega algo bonito! ✨</p>
+      <form id="orderForm" novalidate>
+        <fieldset class="seg">
+          <legend>¿Cómo lo quieres?</legend>
+          <label><input type="radio" name="entrega" value="tienda" checked> 🏪 Recoger en tienda</label>
+          <label><input type="radio" name="entrega" value="domicilio"> 🛵 Entrega a domicilio</label>
+        </fieldset>
+        <label class="field">Nombre<input name="nombre" required maxlength="60" autocomplete="name"></label>
+        <label class="field">Teléfono<input name="telefono" required type="tel" inputmode="tel" maxlength="20" autocomplete="tel"></label>
+        <label class="field" id="dirField" hidden>Dirección de entrega<textarea name="direccion" rows="2" maxlength="200" autocomplete="street-address" placeholder="Calle, números, cruzamientos, colonia y referencias"></textarea></label>
+        <label class="field">Nota (opcional)<input name="nota" maxlength="120"></label>
+        <button type="button" class="linkish small" id="forgetData">Olvidar mis datos</button>
+        <div class="totals">
+          <div><span>Subtotal</span><span id="tSub">$0.00</span></div>
+          <div class="tdesc"><span>Descuentos</span><span id="tDesc">-$0.00</span></div>
+          <div class="ttotal"><span>Total</span><span id="tTotal">$0.00</span></div>
+          <p class="small muted" id="deliveryNote">Precios en MXN. El costo de envío a domicilio, si aplica, se confirma por WhatsApp.</p>
+        </div>
+        <p class="form-error" id="orderError" role="alert"></p>
+        <button class="btn btn-wa btn-block" type="submit">Enviar pedido por WhatsApp</button>
+        <p class="small muted center">Al enviar aceptas los <button type="button" class="linkish" data-legal="terminos">términos</button> y el <button type="button" class="linkish" data-legal="privacidad">aviso de privacidad</button>.</p>
+      </form>
+    </div>
+  </dialog>
+
+  <!-- ===== PIN ===== -->
+  <dialog class="modal" id="pinModal">
+    <form method="dialog" id="pinForm">
+      <h2>🔒 Acceso administrador</h2>
+      <label class="field">PIN<input id="pinInput" type="password" inputmode="numeric" maxlength="12" autocomplete="current-password" required></label>
+      <p class="form-error" id="pinError" role="alert"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
+        <button class="btn" type="submit" value="ok">Entrar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== Cambiar PIN ===== -->
+  <dialog class="modal" id="changePinModal">
+    <form id="changePinForm">
+      <h2>Cambiar PIN</h2>
+      <label class="field">PIN actual<input name="actual" type="password" inputmode="numeric" maxlength="12" required></label>
+      <label class="field">Nuevo PIN (4 a 12 números)<input name="nuevo" type="password" inputmode="numeric" pattern="\d{4,12}" maxlength="12" required></label>
+      <p class="form-error" role="alert"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
+        <button class="btn" type="submit">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== Producto (admin) ===== -->
+  <dialog class="modal modal-wide" id="productModal">
+    <form id="productForm" novalidate>
+      <h2>Producto</h2>
+      <label class="field">Código <small class="muted">(escríbelo o escanéalo: si ya existe se carga para editar)</small>
+        <input name="codigo" required maxlength="40" autocomplete="off" autocapitalize="characters" placeholder="Ej. PAP-001">
+      </label>
+      <p class="code-status" id="codeStatus"></p>
+      <div class="form-grid">
+        <label class="field span2">Nombre<input name="nombre" required maxlength="120"></label>
+        <label class="field">Categoría
+          <select name="categoria" required>
+            <option value="papeleria">Papelería</option>
+            <option value="bisuteria">Bisutería</option>
+            <option value="novedades">Novedades</option>
+          </select>
+        </label>
+        <label class="field">Precio base (MXN)<input name="precio" type="number" min="0" step="0.5" inputmode="decimal" required></label>
+        <label class="field">Descuento
+          <select name="descuento_tipo">
+            <option value="ninguno">Sin descuento</option>
+            <option value="porcentaje">Porcentaje (%)</option>
+            <option value="monto">Monto ($)</option>
+          </select>
+        </label>
+        <label class="field">Valor del descuento<input name="descuento_valor" type="number" min="0" step="0.5" inputmode="decimal" value="0"></label>
+        <label class="check"><input type="checkbox" name="disponible" checked> Disponible (desmarcar = Agotado)</label>
+        <label class="check"><input type="checkbox" name="destacado"> ⭐ Mostrar en el escaparate</label>
+      </div>
+      <p class="price-preview" id="pricePreview"></p>
+      <div class="photo">
+        <img id="photoPreview" alt="" hidden>
+        <div>
+          <label class="btn btn-ghost btn-sm file-btn">📷 Elegir / tomar foto<input type="file" id="photoInput" accept="image/*" hidden></label>
+          <button type="button" class="btn btn-ghost btn-sm" id="photoRemove" hidden>Quitar foto</button>
+          <p class="small muted">Se comprime automáticamente antes de subirla.</p>
+        </div>
+      </div>
+      <p class="form-error" id="productError" role="alert"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-danger btn-sm" id="productDelete" hidden>Eliminar</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
+        <button class="btn" type="submit" id="productSave">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== Oferta destacada (admin) ===== -->
+  <dialog class="modal" id="promoModal">
+    <form id="promoForm">
+      <h2>⭐ Oferta destacada</h2>
+      <label class="check"><input type="checkbox" name="activa"> Activa (se muestra en la tienda)</label>
+      <label class="field">Título<input name="titulo" maxlength="60" placeholder="Ej. Regreso a clases"></label>
+      <label class="field">Mensaje<input name="mensaje" maxlength="160" placeholder="Ej. 10% en toda la papelería esta semana"></label>
+      <div class="form-grid">
+        <label class="field">Descuento general (%)<input name="porcentaje" type="number" min="0" max="90" step="1" value="0"></label>
+        <label class="field">Aplica a
+          <select name="categoria">
+            <option value="todas">Toda la tienda</option>
+            <option value="papeleria">Papelería</option>
+            <option value="bisuteria">Bisutería</option>
+            <option value="novedades">Novedades</option>
+          </select>
+        </label>
+      </div>
+      <p class="small muted">Con 0% solo se muestra el aviso. Si un producto ya tiene su propio descuento, se aplica el mayor.</p>
+      <p class="form-error" role="alert"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
+        <button class="btn" type="submit">Guardar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== Confirmación ===== -->
+  <dialog class="modal" id="confirmModal">
+    <form method="dialog" id="confirmForm">
+      <h2 id="confirmTitle">¿Seguro?</h2>
+      <p id="confirmText"></p>
+      <label class="check confirm-check"><input type="checkbox" id="confirmCheck"> Sí, estoy seguro</label>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
+        <button class="btn btn-danger" id="confirmOk" value="ok" disabled>Aceptar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== Textos legales ===== -->
+  <dialog class="modal modal-wide" id="legalModal">
+    <div class="legal" id="legalBody"></div>
+    <div class="modal-actions"><button class="btn" data-close>Entendido</button></div>
+  </dialog>
+
+  <template id="legal-terminos">
+    <h2>Términos y condiciones</h2>
+    <ul>
+      <li><b>Precios:</b> en pesos mexicanos (MXN), con los descuentos vigentes al momento de enviar el pedido. Pueden cambiar sin previo aviso.</li>
+      <li><b>Pedidos:</b> enviar el pedido por WhatsApp es una solicitud; queda confirmado cuando La Chispita te responde con disponibilidad y total.</li>
+      <li><b>Disponibilidad:</b> sujeta a inventario. Si un artículo se agotó, te avisaremos para cambiarlo o quitarlo.</li>
+      <li><b>Recoger en tienda:</b> en C. 134 x 55 y 53, Col. El Porvenir, Mérida, en nuestro horario, cuando te confirmemos que tu pedido está listo.</li>
+      <li><b>Entrega a domicilio:</b> zona de cobertura y costo de envío se confirman por WhatsApp antes de entregar.</li>
+      <li><b>Pago:</b> la forma de pago se acuerda por WhatsApp al confirmar el pedido.</li>
+      <li><b>Cambios y devoluciones:</b> según las políticas del local; conserva tu producto sin uso y en su empaque, y consúltanos por WhatsApp.</li>
+    </ul>
+  </template>
+  <template id="legal-privacidad">
+    <h2>Aviso de privacidad</h2>
+    <p><b>Responsable:</b> Papelería, Bisutería Y Novedades La Chispita, C. 134 x 55 y 53, Col. El Porvenir, Mérida, Yuc. Contacto: WhatsApp +52 999 228 1699.</p>
+    <p><b>Datos que pedimos:</b> nombre, teléfono y, solo si eliges entrega a domicilio, la dirección.</p>
+    <p><b>Para qué:</b> únicamente para preparar, confirmar y entregar tu pedido. No los usamos para publicidad ni los vendemos o compartimos con terceros.</p>
+    <p><b>Cómo se envían:</b> este sitio no guarda tus datos en sus servidores; se arma un mensaje que tú mismo envías por WhatsApp. WhatsApp los trata conforme a sus propias políticas.</p>
+    <p><b>Tus derechos (ARCO):</b> puedes pedir acceder, corregir o eliminar tus datos, u oponerte a su uso, escribiéndonos por WhatsApp.</p>
+  </template>
+  <template id="legal-cookies">
+    <h2>Cookies y almacenamiento local</h2>
+    <p>No usamos cookies de publicidad ni de rastreo. Solo usamos almacenamiento esencial de tu navegador para que la tienda funcione:</p>
+    <ul>
+      <li><b>Carrito</b> (almacenamiento local): para que no pierdas tus productos al cerrar la página.</li>
+      <li><b>Tus datos de entrega</b> (almacenamiento local): para no volver a escribirlos en tu próximo pedido. Puedes borrarlos con el botón “Olvidar mis datos” del carrito.</li>
+      <li><b>Sesión de administrador</b> (almacenamiento de sesión): solo para el personal autorizado; se borra al cerrar el navegador.</li>
+      <li><b>App instalable</b> (caché): guarda los archivos de la tienda para que cargue rápido.</li>
+    </ul>
+    <p>Puedes borrar todo desde la configuración de tu navegador.</p>
+  </template>
+
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</body>
+</html>

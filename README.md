@@ -1,0 +1,58 @@
+# Papelería, Bisutería Y Novedades La Chispita — Tienda online (PWA)
+
+Tienda instalable (PWA) en fucsia y negro para **La Chispita**, C. 134 x 55 y 53, Col. El Porvenir, Mérida, Yuc.
+Los pedidos llegan por **WhatsApp** (+52 999 228 1699). Funciona en **Cloudflare Pages** con **D1** (base de datos) y **R2** (fotos).
+
+## Qué incluye
+- **Tienda pública:** escaparate giratorio (se pausa al tocarlo o pasar el cursor), banner de ofertas automático, insignias `-15% OFF` / `OFERTA` / `AGOTADO`, búsqueda instantánea por nombre, código o categoría, filtros (Todos, Papelería, Bisutería, Novedades, Ofertas), carga por bloques para miles de productos.
+- **Carrito y pedido:** recoger en tienda o entrega a domicilio, subtotal / descuentos / total en MXN, y envío del pedido ya formateado a WhatsApp.
+- **Menú (☰):** dónde estamos, horarios, WhatsApp, instalar la app, términos, privacidad y cookies.
+- **Modo administrador (candado 🔒 al fondo del menú, con PIN):**
+  - Escribir o escanear un **código**: si ya existe se cargan sus datos para editarlo; si no, queda listo para registrarlo.
+  - Precio, descuento (% o $), categoría, Disponible/Agotado, destacado en escaparate, foto (se comprime sola).
+  - **Oferta destacada**: aviso general con descuento opcional para toda la tienda o una categoría.
+  - Marcar agotado/disponible y eliminar, con confirmación (palomita “Sí, estoy seguro” + Aceptar).
+  - Cambiar el PIN.
+- **Seguridad:** toda modificación se valida en el servidor con una sesión firmada; sin PIN nadie puede editar. Tras 5 PIN incorrectos se bloquea 15 minutos.
+
+## Estructura
+```
+public/            Sitio (HTML, CSS, JS, manifest, service worker, íconos)
+  config.js        ← datos visibles de la tienda (WhatsApp, dirección, horarios)
+functions/         API (Cloudflare Pages Functions)
+src/lib.js         Lógica compartida (precios, PIN, sesiones, validación)
+db/schema.sql      Esquema de la base de datos
+db/seed.sql        Productos de ejemplo (opcional)
+wrangler.toml      ← configuración de D1 y R2 (pegar aquí el ID de la base)
+```
+
+## Puesta en marcha (una sola vez)
+Necesitas una cuenta de Cloudflare y Node.js 20+.
+
+```bash
+npm install
+npx wrangler login
+npx wrangler d1 create la-chispita-db          # copia el database_id
+npx wrangler r2 bucket create la-chispita-imagenes
+```
+1. Pega el `database_id` en **`wrangler.toml`** (`PEGA-AQUI-TU-DATABASE-ID`).
+2. Crea las tablas: `npm run db:init` (y, si quieres productos de ejemplo, `npm run db:seed`).
+3. Sube el repositorio a GitHub y en Cloudflare: **Workers & Pages → Create → Pages → Connect to Git**.
+   - Build command: *(vacío)* · Build output directory: `public`
+   - Cloudflare lee los enlaces a D1 y R2 desde `wrangler.toml`.
+4. En el proyecto de Pages → **Settings → Variables and Secrets** agrega como *Secret*:
+   - `SESSION_SECRET`: una frase larga y aleatoria (obligatorio).
+   - `ADMIN_PIN`: tu PIN inicial (si no lo pones es `1234`). **Cámbialo** después desde el menú de administrador; usa 6 dígitos o más.
+5. Vuelve a desplegar. Cada `git push` publica la nueva versión.
+
+## Desarrollo local
+```bash
+cp .dev.vars.example .dev.vars
+npm run db:init:local && npm run db:seed:local
+npm run dev            # http://localhost:8788
+```
+
+## Notas
+- Si cambias el diseño, sube `VERSION` en `public/service-worker.js` para que las apps instaladas se actualicen al momento.
+- Precios y descuentos se calculan en el servidor; si un producto tiene descuento propio y además hay oferta general, se aplica el mayor.
+- El costo de envío a domicilio no se calcula en la web: se confirma por WhatsApp.

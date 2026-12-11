@@ -1,0 +1,17 @@
+{
+  "name": "la-chispita",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Tienda PWA de Papelería, Bisutería Y Novedades La Chispita (Cloudflare Pages + D1 + R2)",
+  "scripts": {
+    "dev": "wrangler pages dev",
+    "db:init": "wrangler d1 execute la-chispita-db --remote --file=db/schema.sql",
+    "db:seed": "wrangler d1 execute la-chispita-db --remote --file=db/seed.sql",
+    "db:init:local": "wrangler d1 execute la-chispita-db --local --file=db/schema.sql",
+    "db:seed:local": "wrangler d1 execute la-chispita-db --local --file=db/seed.sql",
+    "deploy": "wrangler pages deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
+  }
+}
