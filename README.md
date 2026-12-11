@@ -5,7 +5,7 @@ Los pedidos llegan por **WhatsApp** (+52 999 228 1699). Funciona en **Cloudflare
 
 ## Qué incluye
 - **Tienda pública:** escaparate giratorio (se pausa al tocarlo o pasar el cursor), banner de ofertas automático, insignias `-15% OFF` / `OFERTA` / `AGOTADO`, búsqueda instantánea por nombre, código o categoría, filtros (Todos, Papelería, Bisutería, Novedades, Ofertas), carga por bloques para miles de productos.
-- **Carrito y pedido:** recoger en tienda o entrega a domicilio, subtotal / descuentos / total en MXN, y envío del pedido ya formateado a WhatsApp.
+- **Carrito y pedido:** recoger en tienda o entrega a domicilio (esta se activa con pedidos desde **$150**; antes aparece bloqueada con el motivo; el mínimo se cambia en `public/config.js`), subtotal / descuentos / total en MXN, y envío del pedido ya formateado a WhatsApp.
 - **Menú (☰):** dónde estamos, horarios, WhatsApp, instalar la app, términos, privacidad y cookies.
 - **Modo administrador (candado 🔒 al fondo del menú, con PIN):**
   - Escribir o escanear un **código**: si ya existe se cargan sus datos para editarlo; si no, queda listo para registrarlo.
@@ -13,7 +13,7 @@ Los pedidos llegan por **WhatsApp** (+52 999 228 1699). Funciona en **Cloudflare
   - **Oferta destacada**: aviso general con descuento opcional para toda la tienda o una categoría.
   - Marcar agotado/disponible y eliminar, con confirmación (palomita “Sí, estoy seguro” + Aceptar).
   - Cambiar el PIN.
-- **Seguridad:** toda modificación se valida en el servidor con una sesión firmada; sin PIN nadie puede editar. Tras 5 PIN incorrectos se bloquea 15 minutos.
+- **Seguridad:** ver la sección *Seguridad* abajo.
 
 ## Estructura
 ```
@@ -41,9 +41,30 @@ npx wrangler r2 bucket create la-chispita-imagenes
    - Build command: *(vacío)* · Build output directory: `public`
    - Cloudflare lee los enlaces a D1 y R2 desde `wrangler.toml`.
 4. En el proyecto de Pages → **Settings → Variables and Secrets** agrega como *Secret*:
-   - `SESSION_SECRET`: una frase larga y aleatoria (obligatorio).
-   - `ADMIN_PIN`: tu PIN inicial (si no lo pones es `1234`). **Cámbialo** después desde el menú de administrador; usa 6 dígitos o más.
+   - `SESSION_SECRET`: una frase larga y aleatoria de **24 caracteres o más** (obligatorio: sin ella el modo administrador no abre).
+   - `ADMIN_PIN`: tu PIN inicial (si no lo pones es `1234`). **Cámbialo** al primer ingreso desde el menú de administrador (el nuevo PIN debe tener 6 a 12 números y no puede ser repetido ni seguido, como 111111 o 123456).
 5. Vuelve a desplegar. Cada `git push` publica la nueva versión.
+
+## Seguridad
+Lo que ya hace la app:
+- **Nadie puede editar sin PIN.** Cada cambio se valida en el servidor; los botones ocultos no bastan para modificar nada.
+- **Sesión protegida:** cookie `HttpOnly`, `Secure`, `SameSite=Strict`, válida 8 h. El código de la página no puede leerla y otros sitios no pueden usarla. Al cambiar el PIN se cierran todas las sesiones.
+- **PIN guardado con PBKDF2** (100 000 rondas y sal), nunca en texto plano.
+- **Freno a ataques de PIN:** 5 fallos por IP = 15 min de bloqueo; 30 fallos en total (ataque desde muchas IP) = acceso en pausa 15 min.
+- **Anti-CSRF:** solo se aceptan cambios enviados desde la propia página (se revisa el origen).
+- **Política de seguridad de contenido (CSP) estricta:** solo se ejecuta el código propio del sitio; no se puede incrustar la tienda en otra página (anti-clickjacking); HTTPS obligatorio (HSTS).
+- **Validación de todo lo que entra:** tamaños máximos, textos limpios de caracteres invisibles, precios y descuentos con rango, y las fotos se revisan por su contenido real (solo JPG, PNG o WebP de hasta 2 MB).
+- **Sin filtrar detalles internos:** los errores se muestran genéricos al público y completos solo en los registros de Cloudflare.
+- **Bitácora (`audit_log`)** de entradas, intentos fallidos y cada cambio (crear, editar, agotar, eliminar, ofertas, PIN), con fecha e IP:
+  ```bash
+  npx wrangler d1 execute la-chispita-db --remote --command "SELECT * FROM audit_log ORDER BY ts DESC LIMIT 50"
+  ```
+
+Lo que conviene activar en tus cuentas (no se puede hacer desde el código):
+1. **Verificación en dos pasos (2FA)** en Cloudflare, GitHub y el correo de esas cuentas. Es la protección más importante.
+2. En Cloudflare → tu dominio → **Security**: activa *Bot Fight Mode* y una regla de *Rate limiting* para `/api/admin/login`.
+3. En GitHub → Settings → Branches: protege la rama principal para que nadie publique cambios sin revisión.
+4. Nunca compartas el PIN ni `SESSION_SECRET` por chat; si sospechas que alguien lo sabe, cambia el PIN (y el secreto en Cloudflare).
 
 ## Desarrollo local
 ```bash

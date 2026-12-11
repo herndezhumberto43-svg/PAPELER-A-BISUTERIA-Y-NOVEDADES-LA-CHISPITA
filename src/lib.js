@@ -1,9 +1,13 @@
 // Utilidades compartidas por las Cloudflare Pages Functions.
 
 export const CATEGORIAS = ['papeleria', 'bisuteria', 'novedades'];
-const TOKEN_HORAS = 12;
-const MAX_INTENTOS = 5;
+const TOKEN_HORAS = 8;
+const MAX_INTENTOS = 5;          // fallos de PIN por IP antes de bloquear
+const MAX_GLOBAL = 30;           // fallos totales (todas las IP) antes de pausar el acceso
 const BLOQUEO_MS = 15 * 60 * 1000;
+const PBKDF2_ITER = 100000;      // máximo permitido por Cloudflare Workers
+const COOKIE = '__Host-chispita_admin';
+const COOKIE_DEV = 'chispita_admin_dev';
 
 export function json(data, status = 200, extra = {}) {
   return new Response(JSON.stringify(data), {
@@ -12,7 +16,7 @@ export function json(data, status = 200, extra = {}) {
   });
 }
 
-export const error = (msg, status = 400) => json({ error: msg }, status);
+export const error = (msg, status = 400, extra) => json({ error: msg }, status, extra);
 
 export function normalizar(texto) {
   return String(texto || '')
@@ -22,6 +26,25 @@ export function normalizar(texto) {
 
 export const limpiarCodigo = (c) => String(c || '').trim().toUpperCase().slice(0, 40);
 
+/** Quita caracteres de control e invisibles (usados para engañar o romper textos). */
+export const textoLimpio = (t, max) => String(t ?? '')
+  .replace(/[\u0000-\u001F\u007F-\u009F​-‏‪-‮⁦-⁩﻿]/g, ' ')
+  .replace(/\s+/g, ' ').trim().slice(0, max);
+
+export const ipCliente = (request) => request.headers.get('cf-connecting-ip') || 'local';
+export const esLocal = (request) => ['localhost', '127.0.0.1'].includes(new URL(request.url).hostname);
+
+/** Lee un cuerpo JSON (objeto) con tope de tamaño. Devuelve null si no es válido. */
+export async function leerJSON(request, max = 16 * 1024) {
+  if (!(request.headers.get('content-type') || '').toLowerCase().startsWith('application/json')) return null;
+  const texto = await request.text();
+  if (texto.length > max) return null;
+  try {
+    const v = JSON.parse(texto);
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : null;
+  } catch { return null; }
+}
+
 // ---------- Promoción general y precios ----------
 export async function leerPromo(env) {
   const row = await env.DB.prepare("SELECT valor FROM settings WHERE clave='promo'").first();
@@ -29,8 +52,8 @@ export async function leerPromo(env) {
     const p = JSON.parse(row?.valor || '{}');
     return {
       activa: !!p.activa,
-      titulo: String(p.titulo || ''),
-      mensaje: String(p.mensaje || ''),
+      titulo: textoLimpio(p.titulo, 60),
+      mensaje: textoLimpio(p.mensaje, 160),
       porcentaje: Math.min(90, Math.max(0, Number(p.porcentaje) || 0)),
       categoria: CATEGORIAS.includes(p.categoria) ? p.categoria : 'todas',
     };
@@ -78,7 +101,7 @@ export function sqlOferta(promo, binds) {
   return cond;
 }
 
-// ---------- PIN y sesión de administrador ----------
+// ---------- Criptografía ----------
 const enc = new TextEncoder();
 const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
@@ -86,53 +109,84 @@ async function sha256(texto) {
   return b64url(await crypto.subtle.digest('SHA-256', enc.encode(texto)));
 }
 
+async function pbkdf2(pin, sal, iter) {
+  const key = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits']);
+  return b64url(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(sal), iterations: iter }, key, 256));
+}
+
 async function hmac(secret, msg) {
   const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return b64url(await crypto.subtle.sign('HMAC', key, enc.encode(msg)));
 }
 
+/** Comparación en tiempo constante (no revela cuántos caracteres coinciden). */
 function igual(a, b) {
-  if (a.length !== b.length) return false;
-  let r = 0;
-  for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  a = String(a); b = String(b);
+  let r = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) r |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
   return r === 0;
 }
 
-/** Devuelve "sal:hash" del PIN vigente (guardado en D1, o el de la variable ADMIN_PIN / 1234). */
+// ---------- PIN ----------
+/** En producción se exige un SESSION_SECRET propio de 24+ caracteres; sin él nadie entra como admin. */
+export const secretoValido = (env, request) => String(env.SESSION_SECRET || '').length >= 24 || esLocal(request);
+
+/** Hash del PIN vigente: el guardado en D1 (PBKDF2 con sal) o el de la variable ADMIN_PIN / 1234. */
 async function pinActual(env) {
   const row = await env.DB.prepare("SELECT valor FROM settings WHERE clave='pin_hash'").first();
   if (row?.valor) return row.valor;
-  const pin = String(env.ADMIN_PIN || '1234');
-  return `env:${await sha256('env:' + pin)}`;
+  return `env$${await sha256('env:' + String(env.ADMIN_PIN || '1234'))}`;
 }
 
 export async function verificarPin(env, pin) {
-  const [sal, hash] = (await pinActual(env)).split(':');
-  return igual(await sha256(`${sal}:${String(pin)}`), hash);
+  const [tipo, a, b, c] = (await pinActual(env)).split('$');
+  if (tipo === 'pbkdf2') return igual(await pbkdf2(String(pin), b, Number(a)), c);
+  if (tipo === 'env') return igual(await sha256('env:' + String(pin)), a);
+  return false;
 }
 
 export async function guardarPin(env, pin) {
-  const sal = b64url(crypto.getRandomValues(new Uint8Array(12)));
-  const valor = `${sal}:${await sha256(`${sal}:${pin}`)}`;
+  const sal = b64url(crypto.getRandomValues(new Uint8Array(16)));
+  const valor = `pbkdf2$${PBKDF2_ITER}$${sal}$${await pbkdf2(pin, sal, PBKDF2_ITER)}`;
   await env.DB.prepare("INSERT INTO settings (clave, valor) VALUES ('pin_hash', ?) ON CONFLICT(clave) DO UPDATE SET valor=excluded.valor")
     .bind(valor).run();
 }
 
-// El secreto incluye el hash del PIN: al cambiar el PIN se cierran todas las sesiones.
+// ---------- Sesión de administrador (cookie HttpOnly) ----------
+// HttpOnly: el JavaScript de la página no puede leerla (si alguien lograra inyectar código, no la roba).
+// SameSite=Strict + Secure + __Host-: solo viaja por HTTPS y solo desde este mismo sitio (anti-CSRF).
+// El secreto incluye el hash del PIN: al cambiar el PIN se cierran todas las sesiones abiertas.
 async function secreto(env) {
-  return `${env.SESSION_SECRET || 'cambia-este-secreto-en-cloudflare'}|${await pinActual(env)}`;
+  return `${env.SESSION_SECRET || 'solo-desarrollo-local'}|${await pinActual(env)}`;
 }
 
-export async function crearToken(env) {
+function leerCookie(request, nombre) {
+  for (const parte of (request.headers.get('cookie') || '').split(';')) {
+    const i = parte.indexOf('=');
+    if (i > 0 && parte.slice(0, i).trim() === nombre) return parte.slice(i + 1).trim();
+  }
+  return '';
+}
+
+const httpLocal = (request) => esLocal(request) && new URL(request.url).protocol === 'http:';
+
+/** Cabecera Set-Cookie con una sesión nueva, o vacía para cerrar sesión. */
+export async function cookieSesion(env, request, cerrar = false) {
+  const dev = httpLocal(request);
+  const base = `${dev ? COOKIE_DEV : COOKIE}=`;
+  const attrs = `; Path=/; HttpOnly; SameSite=Strict${dev ? '' : '; Secure'}`;
+  if (cerrar) return `${base}${attrs}; Max-Age=0`;
   const exp = Date.now() + TOKEN_HORAS * 3600 * 1000;
-  return `${exp}.${await hmac(await secreto(env), `admin.${exp}`)}`;
+  const token = `${exp}.${await hmac(await secreto(env), `admin.${exp}`)}`;
+  return `${base}${token}${attrs}; Max-Age=${TOKEN_HORAS * 3600}`;
 }
 
 export async function esAdmin(request, env) {
-  const auth = request.headers.get('authorization') || '';
-  const token = auth.startsWith('Bearer ') ? auth.slice(7) : '';
+  if (!secretoValido(env, request)) return false;
+  const token = leerCookie(request, COOKIE) || (httpLocal(request) ? leerCookie(request, COOKIE_DEV) : '');
   const [exp, firma] = token.split('.');
-  if (!exp || !firma || Number(exp) < Date.now()) return false;
+  const n = Number(exp);
+  if (!firma || !(n > Date.now()) || n > Date.now() + TOKEN_HORAS * 3600 * 1000) return false;
   return igual(firma, await hmac(await secreto(env), `admin.${exp}`));
 }
 
@@ -142,12 +196,25 @@ export const soloAdmin = (handler) => async (ctx) => {
   return handler(ctx);
 };
 
+// ---------- Bitácora de seguridad ----------
+export async function auditar(env, request, accion, detalle = '') {
+  try {
+    await env.DB.prepare('INSERT INTO audit_log (ts, ip, accion, detalle) VALUES (?, ?, ?, ?)')
+      .bind(new Date().toISOString(), ipCliente(request), String(accion).slice(0, 40), textoLimpio(detalle, 200)).run();
+    if (Math.random() < 0.02) {   // conserva solo los últimos 90 días
+      await env.DB.prepare('DELETE FROM audit_log WHERE ts < ?').bind(new Date(Date.now() - 90 * 864e5).toISOString()).run();
+    }
+  } catch { /* la bitácora nunca debe romper la operación */ }
+}
+
 // ---------- Límite de intentos de PIN ----------
+/** Minutos de bloqueo restantes (0 = puede intentar). */
 export async function intentosBloqueados(env, ip) {
+  const desde = Date.now() - BLOQUEO_MS;
   const r = await env.DB.prepare('SELECT intentos, ultimo FROM login_attempts WHERE ip = ?').bind(ip).first();
-  if (!r) return 0;
-  if (Date.now() - r.ultimo > BLOQUEO_MS) return 0;
-  return r.intentos >= MAX_INTENTOS ? Math.ceil((BLOQUEO_MS - (Date.now() - r.ultimo)) / 60000) : 0;
+  if (r && r.ultimo > desde && r.intentos >= MAX_INTENTOS) return Math.max(1, Math.ceil((BLOQUEO_MS - (Date.now() - r.ultimo)) / 60000));
+  const g = await env.DB.prepare('SELECT COALESCE(SUM(intentos), 0) AS n FROM login_attempts WHERE ultimo > ?').bind(desde).first();
+  return g.n >= MAX_GLOBAL ? 15 : 0;
 }
 
 export async function registrarIntento(env, ip, ok) {
@@ -157,18 +224,19 @@ export async function registrarIntento(env, ip, ok) {
     ON CONFLICT(ip) DO UPDATE SET
       intentos = CASE WHEN ? - ultimo > ? THEN 1 ELSE intentos + 1 END,
       ultimo = ?`).bind(ip, ahora, ahora, BLOQUEO_MS, ahora).run();
+  await env.DB.prepare('DELETE FROM login_attempts WHERE ultimo < ?').bind(ahora - 864e5).run();
 }
 
 // ---------- Validación de productos ----------
 export function validarProducto(b) {
   const p = {
     codigo: limpiarCodigo(b.codigo),
-    nombre: String(b.nombre || '').trim().slice(0, 120),
+    nombre: textoLimpio(b.nombre, 120),
     categoria: String(b.categoria || ''),
     precio: Number(b.precio),
     descuento_tipo: ['ninguno', 'porcentaje', 'monto'].includes(b.descuento_tipo) ? b.descuento_tipo : 'ninguno',
-    descuento_valor: Number(b.descuento_valor) || 0,
-    destacado: b.destacado ? 1 : 0,
+    descuento_valor: Number(b.descuento_valor || 0),
+    destacado: b.destacado === true || b.destacado === 1 ? 1 : 0,
     disponible: b.disponible === false || b.disponible === 0 ? 0 : 1,
     imagen: b.imagen ? String(b.imagen).replace(/^\/img\//, '').slice(0, 120) : null,
   };
@@ -176,8 +244,9 @@ export function validarProducto(b) {
   if (!p.nombre) return { error: 'El nombre es obligatorio.' };
   if (!CATEGORIAS.includes(p.categoria)) return { error: 'Categoría inválida.' };
   if (!Number.isFinite(p.precio) || p.precio < 0 || p.precio > 1e6) return { error: 'Precio inválido.' };
+  p.precio = redondear(p.precio);
   if (p.descuento_tipo === 'ninguno') p.descuento_valor = 0;
-  if (p.descuento_valor < 0) return { error: 'Descuento inválido.' };
+  if (!Number.isFinite(p.descuento_valor) || p.descuento_valor < 0) return { error: 'Descuento inválido.' };
   if (p.descuento_tipo === 'porcentaje' && p.descuento_valor > 100) return { error: 'El porcentaje no puede pasar de 100.' };
   if (p.descuento_tipo === 'monto' && p.descuento_valor > p.precio) return { error: 'El descuento no puede ser mayor que el precio.' };
   if (p.imagen && !/^productos\/[A-Za-z0-9._-]+$/.test(p.imagen)) return { error: 'Imagen inválida.' };

@@ -1,4 +1,4 @@
-import { json, error, normalizar, limpiarCodigo, leerPromo, conPrecio, sqlOferta, soloAdmin, validarProducto, CATEGORIAS } from '../../../src/lib.js';
+import { json, error, normalizar, limpiarCodigo, leerPromo, conPrecio, sqlOferta, soloAdmin, validarProducto, leerJSON, auditar, CATEGORIAS } from '../../../src/lib.js';
 
 // GET /api/products?q=&cat=todos|papeleria|bisuteria|novedades|ofertas&page=1&limit=24
 // GET /api/products?codes=PAP-001,BIS-002   (para refrescar el carrito)
@@ -14,7 +14,7 @@ export async function onRequestGet({ request, env }) {
   }
 
   const limit = Math.min(60, Math.max(1, parseInt(url.searchParams.get('limit')) || 24));
-  const page = Math.max(1, parseInt(url.searchParams.get('page')) || 1);
+  const page = Math.min(1000, Math.max(1, parseInt(url.searchParams.get('page')) || 1));
   const cat = url.searchParams.get('cat') || 'todos';
   const q = normalizar(url.searchParams.get('q')).slice(0, 80);
 
@@ -40,8 +40,8 @@ export async function onRequestGet({ request, env }) {
 
 // POST /api/products  — crea o actualiza (por código). Solo administrador.
 export const onRequestPost = soloAdmin(async ({ request, env }) => {
-  let body;
-  try { body = await request.json(); } catch { return error('JSON inválido'); }
+  const body = await leerJSON(request);
+  if (!body) return error('Datos inválidos');
   const { p, error: msg } = validarProducto(body);
   if (msg) return error(msg);
 
@@ -60,6 +60,7 @@ export const onRequestPost = soloAdmin(async ({ request, env }) => {
   // Si se reemplazó la foto, borra la anterior de R2.
   if (previo?.imagen && previo.imagen !== p.imagen && env.IMAGES) await env.IMAGES.delete(previo.imagen);
 
+  await auditar(env, request, previo ? 'producto_editado' : 'producto_creado', p.codigo);
   const fila = await env.DB.prepare('SELECT * FROM products WHERE codigo = ?').bind(p.codigo).first();
   return json({ ok: true, nuevo: !previo, producto: conPrecio(fila, await leerPromo(env)) });
 });

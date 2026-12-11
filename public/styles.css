@@ -290,6 +290,16 @@ details summary { cursor: pointer; color: var(--fucsia-2); margin-top: 10px; fon
 .totals > div { display: flex; justify-content: space-between; }
 .tdesc { color: var(--fucsia-2); font-weight: 700; }
 .ttotal { font-size: 1.25rem; font-weight: 900; border-top: 1px solid var(--border); padding-top: 8px; }
+.seg-dom { position: relative; overflow: hidden; }
+.seg-lock {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 4px;
+  background: rgba(10, 10, 13, .72); backdrop-filter: blur(1.5px); -webkit-backdrop-filter: blur(1.5px);
+  color: #fff; font-weight: 800; font-size: .85rem; border-radius: inherit;
+}
+.seg-dom.locked { cursor: not-allowed; border-style: dashed; }
+.seg-dom.locked.shake { animation: shake .35s ease; }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.dom-hint { margin: 8px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--fucsia-soft); border: 1px solid var(--border-strong); font-size: .88rem; font-weight: 600; }
 #orderForm { display: flex; flex-direction: column; }
 #forgetData { align-self: flex-start; margin-top: 8px; }
 

@@ -13,5 +13,6 @@ window.TIENDA = {
     ['Lunes a Viernes', '7:00 a.m. – 10:00 p.m.'],
     ['Sábado y Domingo', '9:00 a.m. – 7:00 p.m.'],
   ],
+  minimoDomicilio: 150,                   // total mínimo (MXN, con descuentos) para entrega a domicilio
   productosPorPagina: 24,
 };

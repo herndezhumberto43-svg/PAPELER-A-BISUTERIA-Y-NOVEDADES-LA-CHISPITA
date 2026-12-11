@@ -174,8 +174,11 @@
         <fieldset class="seg">
           <legend>¿Cómo lo quieres?</legend>
           <label><input type="radio" name="entrega" value="tienda" checked> 🏪 Recoger en tienda</label>
-          <label><input type="radio" name="entrega" value="domicilio"> 🛵 Entrega a domicilio</label>
+          <label class="seg-dom" id="domOption"><input type="radio" name="entrega" value="domicilio"> 🛵 Entrega a domicilio
+            <span class="seg-lock" id="domLock" aria-hidden="true" hidden>🔒 Desde <span id="domMin"></span></span>
+          </label>
         </fieldset>
+        <p class="dom-hint" id="domHint" role="status" hidden></p>
         <label class="field">Nombre<input name="nombre" required maxlength="60" autocomplete="name"></label>
         <label class="field">Teléfono<input name="telefono" required type="tel" inputmode="tel" maxlength="20" autocomplete="tel"></label>
         <label class="field" id="dirField" hidden>Dirección de entrega<textarea name="direccion" rows="2" maxlength="200" autocomplete="street-address" placeholder="Calle, números, cruzamientos, colonia y referencias"></textarea></label>
@@ -212,7 +215,7 @@
     <form id="changePinForm">
       <h2>Cambiar PIN</h2>
       <label class="field">PIN actual<input name="actual" type="password" inputmode="numeric" maxlength="12" required></label>
-      <label class="field">Nuevo PIN (4 a 12 números)<input name="nuevo" type="password" inputmode="numeric" pattern="\d{4,12}" maxlength="12" required></label>
+      <label class="field">Nuevo PIN (6 a 12 números, no seguidos ni repetidos)<input name="nuevo" type="password" inputmode="numeric" pattern="\d{6,12}" maxlength="12" autocomplete="new-password" required></label>
       <p class="form-error" role="alert"></p>
       <div class="modal-actions">
         <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
@@ -322,7 +325,7 @@
       <li><b>Pedidos:</b> enviar el pedido por WhatsApp es una solicitud; queda confirmado cuando La Chispita te responde con disponibilidad y total.</li>
       <li><b>Disponibilidad:</b> sujeta a inventario. Si un artículo se agotó, te avisaremos para cambiarlo o quitarlo.</li>
       <li><b>Recoger en tienda:</b> en C. 134 x 55 y 53, Col. El Porvenir, Mérida, en nuestro horario, cuando te confirmemos que tu pedido está listo.</li>
-      <li><b>Entrega a domicilio:</b> zona de cobertura y costo de envío se confirman por WhatsApp antes de entregar.</li>
+      <li><b>Entrega a domicilio:</b> disponible en pedidos desde <b>$150.00 MXN</b> (total con descuentos). Zona de cobertura y costo de envío se confirman por WhatsApp antes de entregar.</li>
       <li><b>Pago:</b> la forma de pago se acuerda por WhatsApp al confirmar el pedido.</li>
       <li><b>Cambios y devoluciones:</b> según las políticas del local; conserva tu producto sin uso y en su empaque, y consúltanos por WhatsApp.</li>
     </ul>
@@ -341,7 +344,7 @@
     <ul>
       <li><b>Carrito</b> (almacenamiento local): para que no pierdas tus productos al cerrar la página.</li>
       <li><b>Tus datos de entrega</b> (almacenamiento local): para no volver a escribirlos en tu próximo pedido. Puedes borrarlos con el botón “Olvidar mis datos” del carrito.</li>
-      <li><b>Sesión de administrador</b> (almacenamiento de sesión): solo para el personal autorizado; se borra al cerrar el navegador.</li>
+      <li><b>Sesión de administrador</b> (cookie esencial y protegida): solo para el personal autorizado; caduca en 8 horas o al salir.</li>
       <li><b>App instalable</b> (caché): guarda los archivos de la tienda para que cargue rápido.</li>
     </ul>
     <p>Puedes borrar todo desde la configuración de tu navegador.</p>

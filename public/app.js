@@ -8,21 +8,21 @@
   const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
   const EMOJI = { papeleria: '✏️', bisuteria: '💎', novedades: '🎁' };
   const CAT = { todos: 'Todos los productos', papeleria: 'Papelería', bisuteria: 'Bisutería', novedades: 'Novedades', ofertas: '🔥 Ofertas' };
+  // K_ADMIN solo es una marca ("1"); la sesión real vive en una cookie HttpOnly que el JS no puede leer.
   const K_CART = 'chispita_carrito', K_CLIENT = 'chispita_cliente', K_ADMIN = 'chispita_admin';
 
-  const state = { q: '', cat: 'todos', page: 0, pages: 1, loading: false, req: 0, known: new Map(), token: sessionStorage.getItem(K_ADMIN) };
-  const isAdmin = () => !!state.token;
+  const state = { q: '', cat: 'todos', page: 0, pages: 1, loading: false, req: 0, known: new Map(), admin: false };
+  const isAdmin = () => state.admin;
 
   // ---------- API ----------
   async function api(path, { method = 'GET', body, raw, type } = {}) {
     const headers = {};
-    if (state.token) headers.authorization = 'Bearer ' + state.token;
     if (body !== undefined) headers['content-type'] = 'application/json';
     if (raw) headers['content-type'] = type;
-    const res = await fetch(path, { method, headers, body: raw || (body !== undefined ? JSON.stringify(body) : undefined) });
+    const res = await fetch(path, { method, headers, credentials: 'same-origin', body: raw || (body !== undefined ? JSON.stringify(body) : undefined) });
     const data = await res.json().catch(() => ({}));
-    if (res.status === 401 && state.token && !path.endsWith('/login') && !path.endsWith('/pin')) {
-      setAdmin(null);
+    if (res.status === 401 && state.admin && !path.endsWith('/login') && !path.endsWith('/pin')) {
+      setAdmin(false);
       toast('Tu sesión de administrador expiró. Vuelve a entrar.', true);
     }
     if (!res.ok) { const e = new Error(data.error || 'Error de conexión'); e.status = res.status; throw e; }
@@ -263,6 +263,7 @@
     $('#tDesc').textContent = '-' + money(t.desc);
     $('.tdesc').hidden = t.desc <= 0;
     $('#tTotal').textContent = money(t.total) + ' MXN';
+    updateDeliveryLock();
   }
 
   $('#cartItems').addEventListener('click', (e) => {
@@ -286,20 +287,47 @@
   $('#btnCart').onclick = openCart;
 
   const form = $('#orderForm');
+  const MIN_DOM = Number(T.minimoDomicilio) || 0;
+  const domLocked = () => totals().total < MIN_DOM;
   const setDelivery = () => {
     const dom = form.entrega.value === 'domicilio';
     $('#dirField').hidden = !dom;
     form.direccion.required = dom;
   };
-  form.addEventListener('change', (e) => { if (e.target.name === 'entrega') setDelivery(); });
+  // Entrega a domicilio bloqueada hasta alcanzar el mínimo.
+  function updateDeliveryLock() {
+    const locked = domLocked();
+    const radio = form.querySelector('input[value=domicilio]');
+    $('#domMin').textContent = money(MIN_DOM).replace('.00', '');
+    $('#domLock').hidden = !locked;
+    $('#domOption').classList.toggle('locked', locked);
+    radio.setAttribute('aria-disabled', String(locked));
+    if (locked && radio.checked) { form.entrega.value = 'tienda'; setDelivery(); }
+    if (!locked) $('#domHint').hidden = true;
+    else if (!$('#domHint').hidden) showDomHint(false);
+  }
+  function showDomHint(shake = true) {
+    const falta = MIN_DOM - totals().total;
+    const h = $('#domHint');
+    h.textContent = `🛵 La entrega a domicilio está disponible en pedidos desde ${money(MIN_DOM)}. Te faltan ${money(falta)} para activarla. Mientras tanto puedes recoger en tienda.`;
+    h.hidden = false;
+    if (shake) { const o = $('#domOption'); o.classList.remove('shake'); void o.offsetWidth; o.classList.add('shake'); }
+  }
+  $('#domOption').addEventListener('click', (e) => { if (domLocked()) { e.preventDefault(); showDomHint(); } });
+  form.addEventListener('change', (e) => {
+    if (e.target.name !== 'entrega') return;
+    if (e.target.value === 'domicilio' && domLocked()) { form.entrega.value = 'tienda'; showDomHint(); }
+    setDelivery();
+  });
 
   function fillClient() {
     try {
       const c = JSON.parse(localStorage.getItem(K_CLIENT)) || {};
       ['nombre', 'telefono', 'direccion'].forEach((k) => { if (c[k] && !form[k].value) form[k].value = c[k]; });
-      if (c.entrega) form.entrega.value = c.entrega;
+      if (c.entrega && !(c.entrega === 'domicilio' && domLocked())) form.entrega.value = c.entrega;
     } catch { /* nada */ }
     setDelivery();
+    updateDeliveryLock();
   }
   $('#forgetData').onclick = () => {
     localStorage.removeItem(K_CLIENT);
@@ -311,12 +339,13 @@
     e.preventDefault();
     const err = $('#orderError');
     const d = Object.fromEntries(new FormData(form));
-    Object.keys(d).forEach((k) => (d[k] = String(d[k]).trim()));
+    Object.keys(d).forEach((k) => (d[k] = String(d[k]).replace(/[\u0000-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim()));
     const t = totals();
     err.textContent = '';
     if (!t.ok.length) return (err.textContent = 'No hay productos disponibles en tu carrito.');
     if (d.nombre.length < 2) { form.nombre.focus(); return (err.textContent = 'Escribe tu nombre.'); }
     if (d.telefono.replace(/\D/g, '').length < 10) { form.telefono.focus(); return (err.textContent = 'Escribe un teléfono de 10 dígitos.'); }
+    if (d.entrega === 'domicilio' && t.total < MIN_DOM) { showDomHint(); return (err.textContent = `La entrega a domicilio es desde ${money(MIN_DOM)}.`); }
     if (d.entrega === 'domicilio' && d.direccion.length < 8) { form.direccion.focus(); return (err.textContent = 'Escribe tu dirección completa para la entrega.'); }
 
     localStorage.setItem(K_CLIENT, JSON.stringify({ nombre: d.nombre, telefono: d.telefono, direccion: d.direccion, entrega: d.entrega }));
@@ -393,13 +422,16 @@
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/service-worker.js').catch(() => {}));
 
   // ================== MODO ADMINISTRADOR ==================
-  function setAdmin(token) {
-    state.token = token;
-    if (token) sessionStorage.setItem(K_ADMIN, token); else sessionStorage.removeItem(K_ADMIN);
-    $('#adminBar').hidden = !token;
-    $('#btnChangePin').hidden = !token;
-    $('#btnLogout2').hidden = !token;
-    $('#btnAdmin').hidden = !!token;
+  function showAdminUI(on) {
+    $('#adminBar').hidden = !on;
+    $('#btnChangePin').hidden = !on;
+    $('#btnLogout2').hidden = !on;
+    $('#btnAdmin').hidden = on;
+  }
+  function setAdmin(on) {
+    state.admin = on;
+    if (on) sessionStorage.setItem(K_ADMIN, '1'); else sessionStorage.removeItem(K_ADMIN);
+    showAdminUI(on);
     loadPage(true); loadFeatured();
   }
 
@@ -407,13 +439,19 @@
   $('#pinForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     try {
-      const { token } = await api('/api/admin/login', { method: 'POST', body: { pin: $('#pinInput').value } });
+      await api('/api/admin/login', { method: 'POST', body: { pin: $('#pinInput').value } });
+      $('#pinInput').value = '';
       $('#pinModal').close();
-      setAdmin(token);
+      setAdmin(true);
       toast('🔓 Modo administrador activado');
     } catch (err) { $('#pinError').textContent = err.message; $('#pinInput').select(); }
   });
-  const logout = () => { closeAll(); setAdmin(null); toast('Saliste del modo administrador'); };
+  const logout = async () => {
+    closeAll();
+    await api('/api/admin/logout', { method: 'POST' }).catch(() => {});
+    setAdmin(false);
+    toast('Saliste del modo administrador');
+  };
   $('#btnLogout').onclick = logout;
   $('#btnLogout2').onclick = logout;
 
@@ -423,11 +461,9 @@
     const f = e.target;
     try {
       await api('/api/admin/pin', { method: 'POST', body: { actual: f.actual.value, nuevo: f.nuevo.value } });
+      f.reset();
       $('#changePinModal').close();
-      // El cambio de PIN invalida las sesiones: volvemos a entrar con el nuevo.
-      const { token } = await api('/api/admin/login', { method: 'POST', body: { pin: f.nuevo.value } });
-      state.token = token; sessionStorage.setItem(K_ADMIN, token);
-      toast('PIN actualizado ✅');
+      toast('PIN actualizado ✅ (se cerraron las otras sesiones)');
     } catch (err) { $('.form-error', f).textContent = err.message; }
   });
 
@@ -642,14 +678,12 @@
   // ---------- Inicio ----------
   updateBadge();
   (async () => {
-    if (state.token) {
+    if (sessionStorage.getItem(K_ADMIN)) {
       const { admin } = await api('/api/admin/check').catch(() => ({ admin: false }));
-      if (!admin) state.token = null, sessionStorage.removeItem(K_ADMIN);
+      state.admin = !!admin;
+      if (!admin) sessionStorage.removeItem(K_ADMIN);
     }
-    $('#adminBar').hidden = !state.token;
-    $('#btnChangePin').hidden = !state.token;
-    $('#btnLogout2').hidden = !state.token;
-    $('#btnAdmin').hidden = !!state.token;
+    showAdminUI(state.admin);
     loadPage(true);
     loadFeatured();
     refreshCart();

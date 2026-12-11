@@ -37,3 +37,14 @@ CREATE TABLE IF NOT EXISTS login_attempts (
 
 INSERT OR IGNORE INTO settings (clave, valor) VALUES
   ('promo', '{"activa":false,"titulo":"","mensaje":"","porcentaje":0,"categoria":"todas"}');
+
+-- Bitácora de seguridad: entradas al modo admin, intentos fallidos y cada cambio en la tienda.
+-- Consultar con: npx wrangler d1 execute la-chispita-db --remote --command "SELECT * FROM audit_log ORDER BY ts DESC LIMIT 50"
+CREATE TABLE IF NOT EXISTS audit_log (
+  id      INTEGER PRIMARY KEY AUTOINCREMENT,
+  ts      TEXT NOT NULL,
+  ip      TEXT NOT NULL,
+  accion  TEXT NOT NULL,
+  detalle TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_audit_ts ON audit_log (ts);
