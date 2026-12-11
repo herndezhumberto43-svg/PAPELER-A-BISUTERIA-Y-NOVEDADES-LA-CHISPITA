@@ -584,7 +584,16 @@
     $('#codeStatus').textContent = 'Escribe un código para buscarlo o registrarlo.';
     $('#codeStatus').className = 'code-status';
     $('#productModal').showModal();
+    fotosActivas().then((on) => { $('#productForm .photo').hidden = !on; $('#photoOff').hidden = on; });
     if (code) { pf.codigo.value = code; lookupCode(); } else pf.codigo.focus();
+  }
+  // Pregunta una vez al servidor si el espacio de fotos (R2) está configurado.
+  async function fotosActivas() {
+    if (state.fotos === undefined) {
+      const r = await api('/api/admin/check').catch(() => null);
+      if (r?.admin) state.fotos = r.fotos !== false; else return true;
+    }
+    return state.fotos;
   }
   $('#btnNewProduct').onclick = () => openProduct();
   $('#productDelete').onclick = async () => {

@@ -33,7 +33,7 @@ Necesitas una cuenta de Cloudflare y Node.js 20+.
 npm install
 npx wrangler login
 npx wrangler d1 create la-chispita-db          # copia el database_id
-npx wrangler r2 bucket create la-chispita-imagenes
+npx wrangler r2 bucket create la-chispita-imagenes   # opcional: fotos (luego activa el bloque R2 en wrangler.toml)
 ```
 1. Pega el `database_id` en **`wrangler.toml`** (`PEGA-AQUI-TU-DATABASE-ID`).
 2. Crea las tablas: `npm run db:init` (y, si quieres productos de ejemplo, `npm run db:seed`).
