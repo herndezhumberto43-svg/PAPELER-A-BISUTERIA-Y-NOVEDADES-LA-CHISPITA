@@ -20,7 +20,7 @@ compatibility_date = "2025-06-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "la-chispita-db"
-database_id = "PEGA-AQUI-TU-DATABASE-ID"   # <-- pega aquí el ID de tu base D1
+database_id = "7c0dd7eb-6ea8-48f1-a264-05044766dc7e"   # <-- pega aquí el ID de tu base D1
 
 # --- Fotos de productos (R2) ---------------------------------------------
 # Opcional: la tienda funciona sin fotos (muestra un ícono por categoría).
