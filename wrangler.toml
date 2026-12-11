@@ -3,7 +3,8 @@
 # =====================================================================
 #  1) Crea la base de datos:      npx wrangler d1 create la-chispita-db
 #     Copia el "database_id" que te muestra y pégalo abajo.
-#  2) Crea el bucket de imágenes: npx wrangler r2 bucket create la-chispita-imagenes
+#  2) (Opcional) Fotos: crea el bucket R2 "la-chispita-imagenes" y activa
+#     el bloque de R2 al final de este archivo.
 #  3) Crea las tablas:            npm run db:init
 #  4) Secretos (en el panel de Cloudflare Pages > Settings > Variables
 #     and Secrets, tipo "Secret"):
@@ -21,6 +22,10 @@ binding = "DB"
 database_name = "la-chispita-db"
 database_id = "PEGA-AQUI-TU-DATABASE-ID"   # <-- pega aquí el ID de tu base D1
 
-[[r2_buckets]]
-binding = "IMAGES"
-bucket_name = "la-chispita-imagenes"       # <-- nombre de tu bucket R2
+# --- Fotos de productos (R2) ---------------------------------------------
+# Opcional: la tienda funciona sin fotos (muestra un ícono por categoría).
+# Para activarlas: crea el bucket "la-chispita-imagenes" en Cloudflare > R2
+# y BORRA el símbolo "#" del inicio de las 3 líneas siguientes.
+# [[r2_buckets]]
+# binding = "IMAGES"
+# bucket_name = "la-chispita-imagenes"
