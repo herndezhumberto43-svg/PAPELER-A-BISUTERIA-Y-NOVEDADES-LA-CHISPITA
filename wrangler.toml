@@ -1,0 +1,26 @@
+# =====================================================================
+#  CONFIGURACIÓN — La Chispita (Cloudflare Pages + D1 + R2)
+# =====================================================================
+#  1) Crea la base de datos:      npx wrangler d1 create la-chispita-db
+#     Copia el "database_id" que te muestra y pégalo abajo.
+#  2) Crea el bucket de imágenes: npx wrangler r2 bucket create la-chispita-imagenes
+#  3) Crea las tablas:            npm run db:init
+#  4) Secretos (en el panel de Cloudflare Pages > Settings > Variables
+#     and Secrets, tipo "Secret"):
+#       SESSION_SECRET = una frase larga y aleatoria (obligatorio en producción)
+#       ADMIN_PIN      = PIN inicial del administrador (si no lo pones: 1234)
+#     El PIN también se puede cambiar después desde el menú de administrador.
+# =====================================================================
+
+name = "la-chispita"
+pages_build_output_dir = "./public"
+compatibility_date = "2025-06-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "la-chispita-db"
+database_id = "PEGA-AQUI-TU-DATABASE-ID"   # <-- pega aquí el ID de tu base D1
+
+[[r2_buckets]]
+binding = "IMAGES"
+bucket_name = "la-chispita-imagenes"       # <-- nombre de tu bucket R2
