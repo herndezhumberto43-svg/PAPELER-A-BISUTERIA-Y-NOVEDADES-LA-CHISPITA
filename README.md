@@ -45,6 +45,14 @@ npx wrangler r2 bucket create la-chispita-imagenes   # opcional: fotos (luego ac
    - `ADMIN_PIN`: tu PIN inicial (si no lo pones es `1234`). **Cámbialo** al primer ingreso desde el menú de administrador (el nuevo PIN debe tener 6 a 12 números y no puede ser repetido ni seguido, como 111111 o 123456).
 5. Vuelve a desplegar. Cada `git push` publica la nueva versión.
 
+## Registrar muchos productos rápido
+
+En modo administrador:
+
+- **📥 Registrar muchos**: pega una lista (un producto por renglón, p. ej. `Cuaderno raya $38`) o celdas copiadas de Excel / Google Sheets / Numbers, o sube un `.csv` ([plantilla](public/plantilla-productos.csv)). Muestra una revisión antes de guardar y procesa miles en segundos. Los códigos se generan solos (`PAP-021`, `BIS-104`…); si el código o el mismo nombre ya existe, se actualiza sin duplicar y conserva la foto. Al final se puede descargar la lista con sus códigos.
+- **Guardar y otro ➜**: en la ficha de producto guarda y deja listo el siguiente con la misma categoría y código automático.
+- **📷 Sin foto** + botón 📷 en cada tarjeta: abre la cámara, comprime, sube y asigna la foto en un paso.
+
 ## Seguridad
 Lo que ya hace la app:
 - **Nadie puede editar sin PIN.** Cada cambio se valida en el servidor; los botones ocultos no bastan para modificar nada.

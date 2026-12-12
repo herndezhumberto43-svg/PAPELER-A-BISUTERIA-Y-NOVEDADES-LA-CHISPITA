@@ -245,10 +245,10 @@ details summary { cursor: pointer; color: var(--fucsia-2); margin-top: 10px; fon
 
 /* ===== Formularios ===== */
 .field { display: grid; gap: 5px; font-weight: 700; font-size: .9rem; margin-top: 10px; }
-.field input, .field select, .field textarea {
+.field input, .field select, .field textarea, .code-row input {
   width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; font-weight: 500; font-size: 1rem;
 }
-.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--fucsia); box-shadow: 0 0 0 3px var(--fucsia-soft); }
+.field input:focus, .field select:focus, .field textarea:focus, .code-row input:focus { outline: none; border-color: var(--fucsia); box-shadow: 0 0 0 3px var(--fucsia-soft); }
 .field .invalid, .field input:user-invalid { border-color: var(--danger); }
 .check { display: flex; align-items: center; gap: 8px; margin-top: 12px; cursor: pointer; font-weight: 600; }
 .check input { width: 20px; height: 20px; accent-color: var(--fucsia); }
@@ -326,3 +326,30 @@ details summary { cursor: pointer; color: var(--fucsia-2); margin-top: 10px; fon
   .btn-install { display: none; }
   .slide { width: 160px; }
 }
+
+/* ===== Registro rápido (admin) ===== */
+.code-row { display: flex; gap: 8px; align-items: stretch; margin-top: -6px; }
+.code-row input { flex: 1; min-width: 0; }
+.import-ways { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); margin: 10px 0 14px; font-size: .88rem; }
+.import-ways > div { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; line-height: 1.5; }
+.import-ways code { background: rgba(255, 30, 138, .12); color: var(--fucsia-2); padding: 1px 6px; border-radius: 6px; font-size: .82rem; }
+.import-ways a { color: var(--fucsia-2); font-weight: 700; }
+#importText { font-family: ui-monospace, Menlo, monospace; font-size: .9rem; resize: vertical; min-height: 160px; }
+.import-summary { margin: 0 0 10px; }
+.err-txt { color: #FF8A8A; font-weight: 700; }
+.import-table-wrap { max-height: 46vh; overflow: auto; border: 1px solid var(--border); border-radius: 12px; }
+.import-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+.import-table th, .import-table td { padding: 7px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+.import-table th { position: sticky; top: 0; background: var(--surface-2); font-size: .78rem; color: var(--muted); }
+.import-table td:first-child { color: var(--muted); width: 2.5em; }
+.import-table tr.bad td { background: rgba(255, 70, 70, .1); }
+.import-table small { color: var(--muted); }
+.import-table tr.bad small { color: #FF8A8A; }
+.progress { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin-top: 12px; }
+.progress span { display: block; height: 100%; width: 0; background: var(--fucsia); transition: width .3s ease; }
+.card-p.uploading { opacity: .55; pointer-events: none; }
+.card-p.uploading .thumb::after { content: 'Subiendo…'; position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; background: rgba(10, 10, 13, .6); }
+.admin-actions { flex-wrap: wrap; }
+.import-table { font-size: .8rem; }
+.import-table td:nth-child(2) { word-break: break-all; max-width: 7em; }
+.import-table td:last-child, .import-table th:last-child { text-align: right; white-space: nowrap; }

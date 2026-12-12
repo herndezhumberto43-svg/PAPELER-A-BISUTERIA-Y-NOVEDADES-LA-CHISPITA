@@ -7,7 +7,7 @@
   const money = (n) => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
   const EMOJI = { papeleria: '✏️', bisuteria: '💎', novedades: '🎁' };
-  const CAT = { todos: 'Todos los productos', papeleria: 'Papelería', bisuteria: 'Bisutería', novedades: 'Novedades', ofertas: '🔥 Ofertas' };
+  const CAT = { todos: 'Todos los productos', papeleria: 'Papelería', bisuteria: 'Bisutería', novedades: 'Novedades', ofertas: '🔥 Ofertas', sinfoto: '📷 Productos sin foto' };
   // K_ADMIN solo es una marca ("1"); la sesión real vive en una cookie HttpOnly que el JS no puede leer.
   const K_CART = 'chispita_carrito', K_CLIENT = 'chispita_cliente', K_ADMIN = 'chispita_admin';
 
@@ -65,6 +65,7 @@
     const admin = isAdmin() ? `<div class="admin-actions">
         <button class="btn btn-ghost" data-act="edit">✏️ Editar</button>
         <button class="btn btn-ghost" data-act="toggle">${p.disponible ? 'Agotado' : 'Disponible'}</button>
+        <button class="btn btn-ghost" data-act="photo" aria-label="Tomar foto">📷</button>
         <button class="btn btn-ghost" data-act="del" aria-label="Eliminar">🗑</button></div>` : '';
     return `<article class="card-p${p.disponible ? '' : ' soldout'}" data-codigo="${esc(p.codigo)}">
       <div class="thumb">${thumb(p)}${tags(p)}</div>
@@ -180,6 +181,7 @@
     if (btn.dataset.act === 'edit') openProduct(codigo);
     if (btn.dataset.act === 'toggle') toggleAvailable(p);
     if (btn.dataset.act === 'del') deleteProduct(codigo);
+    if (btn.dataset.act === 'photo') quickPhoto(codigo);
   }
   $('#grid').addEventListener('click', onCardClick);
   $('#marqueeTrack').addEventListener('click', onCardClick);
@@ -427,6 +429,8 @@
     $('#btnChangePin').hidden = !on;
     $('#btnLogout2').hidden = !on;
     $('#btnAdmin').hidden = on;
+    $('#chipNoPhoto').hidden = !on;
+    if (!on && state.cat === 'sinfoto') { state.cat = 'todos'; $$('.chip').forEach((c) => c.classList.toggle('active', c.dataset.cat === 'todos')); }
   }
   function setAdmin(on) {
     state.admin = on;
@@ -633,13 +637,33 @@
   });
   $('#photoRemove').onclick = () => setPhoto(null);
 
+  async function nextCode(cat) {
+    return (await api('/api/admin/next-code?cat=' + encodeURIComponent(cat))).codigo;
+  }
+  $('#btnGenCode').onclick = async () => {
+    try {
+      pf.codigo.value = await nextCode(pf.categoria.value);
+      if (loadedCode) { const cat = pf.categoria.value; resetProductFields(); pf.categoria.value = cat; }
+      $('#codeStatus').textContent = '✨ Código nuevo generado.'; $('#codeStatus').className = 'code-status new';
+      pf.nombre.focus();
+    } catch (ex) { toast(ex.message, true); }
+  };
+  // Si el código fue generado automáticamente, al cambiar de categoría se regenera con su prefijo.
+  pf.categoria.addEventListener('change', () => {
+    if (!loadedCode && /^(PAP|BIS|NOV)-\d+$/.test(pf.codigo.value) && $('#codeStatus').classList.contains('new')) $('#btnGenCode').click();
+  });
+
   pf.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const otro = e.submitter?.value === 'next';
     const err = $('#productError');
     err.textContent = '';
-    const save = $('#productSave');
-    save.disabled = true;
+    const save = otro ? $('#productSaveNext') : $('#productSave');
+    const label = save.textContent;
+    $('#productSave').disabled = $('#productSaveNext').disabled = true;
     try {
+      if (!pf.nombre.value.trim()) throw new Error('Escribe el nombre del producto.');
+      if (!pf.codigo.value.trim()) pf.codigo.value = await nextCode(pf.categoria.value);
       let imagen = photo.key;
       if (photo.blob) {
         save.textContent = 'Subiendo foto…';
@@ -654,12 +678,203 @@
           disponible: pf.disponible.checked, destacado: pf.destacado.checked, imagen,
         },
       });
-      $('#productModal').close();
-      toast(r.nuevo ? `✨ Producto ${r.producto.codigo} registrado` : `✅ Producto ${r.producto.codigo} actualizado`, false,
-        { label: 'Otro', fn: () => openProduct() });
-      refreshAll();
+      const msg = r.nuevo ? `✨ ${r.producto.codigo} registrado` : `✅ ${r.producto.codigo} actualizado`;
+      if (otro) {
+        // Deja listo el siguiente: misma categoría, código nuevo, cursor en el nombre.
+        const cat = pf.categoria.value;
+        pf.reset(); // también quita el borde rojo de "campo obligatorio"
+        resetProductFields();
+        pf.categoria.value = cat;
+        pf.codigo.value = '';
+        $('#codeStatus').textContent = msg + ' · Escribe el siguiente (el código se pone solo).';
+        $('#codeStatus').className = 'code-status new';
+        pf.nombre.focus();
+        state.pendingRefresh = true;
+      } else {
+        $('#productModal').close();
+        toast(msg, false, { label: 'Otro', fn: () => openProduct() });
+        refreshAll();
+      }
     } catch (ex) { err.textContent = ex.message; }
-    finally { save.disabled = false; save.textContent = 'Guardar'; }
+    finally { $('#productSave').disabled = $('#productSaveNext').disabled = false; save.textContent = label; }
+  });
+  $('#productModal').addEventListener('close', () => { if (state.pendingRefresh) { state.pendingRefresh = false; refreshAll(); } });
+
+  // ----- Foto rápida desde la tarjeta (abre la cámara, comprime, sube y guarda) -----
+  let photoTarget = null;
+  async function quickPhoto(codigo) {
+    if (!(await fotosActivas())) { toast('Primero activa el espacio de fotos (R2) en Cloudflare.', true); return; }
+    photoTarget = codigo;
+    $('#quickPhoto').click();
+  }
+  $('#quickPhoto').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    e.target.value = '';
+    const codigo = photoTarget;
+    if (!file || !codigo) return;
+    const card = $(`#grid [data-codigo="${CSS.escape(codigo)}"]`);
+    card?.classList.add('uploading');
+    try {
+      const blob = await compress(file);
+      const { key } = await api('/api/upload', { method: 'POST', raw: blob, type: blob.type });
+      const { producto } = await api('/api/products/' + encodeURIComponent(codigo), { method: 'PATCH', body: { imagen: key } });
+      state.known.set(producto.codigo, producto);
+      if (card) {
+        if (state.cat === 'sinfoto') { card.remove(); }
+        else card.outerHTML = cardHTML(producto);
+      }
+      toast(`📷 Foto guardada en ${producto.codigo}`);
+    } catch (ex) { toast(ex.message || 'No se pudo subir la foto', true); card?.classList.remove('uploading'); }
+  });
+
+  // ----- Registro masivo -----
+  const im = { filas: [], fileText: null };
+  const sinAcentos = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const CATS = { papeleria: 'papeleria', pap: 'papeleria', p: 'papeleria', bisuteria: 'bisuteria', bis: 'bisuteria', b: 'bisuteria', novedades: 'novedades', novedad: 'novedades', nov: 'novedades', n: 'novedades' };
+  const COLS = {
+    codigo: ['codigo', 'clave', 'cod', 'sku', 'codigo de barras'], nombre: ['nombre', 'producto', 'descripcion', 'articulo'],
+    categoria: ['categoria', 'cat', 'departamento'], precio: ['precio', 'precio venta', 'precio de venta', 'costo'],
+    descuento: ['descuento', 'desc', 'oferta'], disponible: ['disponible', 'existencia', 'estado', 'hay'],
+  };
+
+  function numero(t) {
+    let s = String(t ?? '').replace(/[$\s]|mxn|pesos?/gi, '');
+    if (/^\d+,\d{1,2}$/.test(s)) s = s.replace(',', '.'); else s = s.replace(/,/g, '');
+    return s === '' ? NaN : Number(s);
+  }
+  function separar(linea, d) { // CSV con comillas
+    const out = []; let cur = '', q = false;
+    for (let i = 0; i < linea.length; i++) {
+      const c = linea[i];
+      if (q) { if (c === '"' && linea[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; }
+      else if (c === '"' && cur === '') q = true;
+      else if (c === d) { out.push(cur.trim()); cur = ''; } else cur += c;
+    }
+    out.push(cur.trim());
+    return out;
+  }
+  // "Cuaderno profesional $35" -> nombre + precio. Acepta código al inicio (PAP-050 o código de barras).
+  function lineaSimple(l) {
+    const m = /^(.*?)[\s:=–-]*\$?\s*(\d{1,6}(?:[.,]\d{1,2})?)\s*(?:pesos|mxn)?\.?$/i.exec(l);
+    if (!m || !m[1].trim()) return { nombre: l, precio: NaN };
+    let nombre = m[1].trim(), codigo = '';
+    const c = /^([A-Za-z]{2,4}-\d{1,6}|\d{8,14})\s+(.+)$/.exec(nombre);
+    if (c) { codigo = c[1].toUpperCase(); nombre = c[2]; }
+    return { codigo, nombre, precio: numero(m[2]) };
+  }
+
+  function interpretar(texto, catDef) {
+    const lineas = String(texto || '').replace(/^﻿/, '').split(/\r?\n/).filter((l) => l.trim()); // sin recortar: una celda vacía al inicio es válida
+    if (!lineas.length) return [];
+    const head = sinAcentos(lineas[0]);
+    const pareceTabla = /\t/.test(lineas[0]) || /(^|[,;\t])\s*"?(nombre|precio|producto)"?\s*([,;\t]|$)/.test(head);
+    let crudas;
+    if (pareceTabla) {
+      const d = lineas[0].includes('\t') ? '\t' : (lineas[0].split(';').length > lineas[0].split(',').length ? ';' : ',');
+      const enc = separar(lineas[0], d).map(sinAcentos);
+      const idx = {};
+      for (const [k, alias] of Object.entries(COLS)) idx[k] = enc.findIndex((h) => alias.includes(h));
+      const tieneEnc = idx.nombre >= 0 || idx.precio >= 0;
+      if (!tieneEnc) ['codigo', 'nombre', 'categoria', 'precio', 'descuento', 'disponible'].forEach((k, i) => (idx[k] = i));
+      crudas = lineas.slice(tieneEnc ? 1 : 0).map((l, i) => {
+        const c = separar(l, d), v = (k) => (idx[k] >= 0 ? c[idx[k]] ?? '' : '');
+        return { fila: i + (tieneEnc ? 2 : 1), codigo: v('codigo'), nombre: v('nombre'), categoria: v('categoria'), precio: numero(v('precio')), descuento: v('descuento'), disponible: v('disponible') };
+      });
+    } else {
+      crudas = lineas.map((l, i) => ({ fila: i + 1, ...lineaSimple(l.trim()) }));
+    }
+    return crudas.map((r) => {
+      const f = { fila: r.fila, codigo: String(r.codigo || '').trim().toUpperCase(), nombre: String(r.nombre || '').replace(/\s+/g, ' ').trim(), precio: r.precio };
+      const cat = sinAcentos(r.categoria);
+      f.categoria = cat ? CATS[cat] || CATS[cat.split(' ')[0]] || '' : catDef;
+      const desc = String(r.descuento || '').trim();
+      const n = numero(desc.replace('%', ''));
+      if (!desc || !n) { f.descuento_tipo = 'ninguno'; f.descuento_valor = 0; }
+      else { f.descuento_tipo = desc.includes('%') ? 'porcentaje' : 'monto'; f.descuento_valor = n; }
+      f.disponible = !/^(no|0|false|agotado|x|sin)$/.test(sinAcentos(r.disponible));
+      if (!f.nombre) f.error = 'Falta el nombre';
+      else if (!(f.precio >= 0)) f.error = 'Falta el precio';
+      else if (!f.categoria) f.error = `Categoría “${r.categoria}” no reconocida`;
+      else if (f.codigo && !/^[A-Z0-9][A-Z0-9._-]{0,39}$/.test(f.codigo)) f.error = 'Código inválido';
+      else if (f.descuento_tipo === 'porcentaje' && f.descuento_valor > 90) f.error = 'Descuento mayor a 90%';
+      return f;
+    });
+  }
+
+  const CAT_TXT = { papeleria: 'Papelería', bisuteria: 'Bisutería', novedades: 'Novedades' };
+  function vistaPrevia() {
+    const ok = im.filas.filter((f) => !f.error), mal = im.filas.length - ok.length;
+    $('#importSummary').innerHTML = `<b>${ok.length}</b> listos para guardar` + (mal ? ` · <span class="err-txt">${mal} con error (no se guardarán, corrígelos o bórralos)</span>` : '') +
+      '<br><span class="muted small">Si un código ya existe, se actualiza su nombre/precio y conserva su foto.</span>';
+    const filas = [...im.filas.filter((f) => f.error), ...ok].slice(0, 300);
+    $('#importTable').innerHTML = '<thead><tr><th>#</th><th>Código</th><th>Nombre</th><th>Cat.</th><th>Precio</th></tr></thead><tbody>' +
+      filas.map((f) => `<tr class="${f.error ? 'bad' : ''}"><td>${f.fila}</td><td>${esc(f.codigo || 'auto')}</td><td>${esc(f.nombre)}${f.error ? `<br><small>⚠️ ${esc(f.error)}</small>` : ''}</td><td>${esc(CAT_TXT[f.categoria] || '—')}</td><td>${f.precio >= 0 ? money(f.precio) : '—'}${f.descuento_tipo !== 'ninguno' ? `<br><small>−${f.descuento_tipo === 'porcentaje' ? f.descuento_valor + '%' : money(f.descuento_valor)}</small>` : ''}</td></tr>`).join('') +
+      (im.filas.length > 300 ? `<tr><td colspan="5" class="muted">…y ${im.filas.length - 300} más</td></tr>` : '') + '</tbody>';
+    $('#importGo').textContent = `Guardar ${ok.length} productos`;
+    $('#importGo').disabled = !ok.length;
+  }
+
+  function paso(n) {
+    $('#importStep1').hidden = n !== 1; $('#importStep2').hidden = n !== 2;
+    $('#importBack').hidden = n !== 2; $('#importProgress').hidden = true;
+    $('#importError').textContent = '';
+    $('#importGo').disabled = false;
+    if (n === 1) $('#importGo').textContent = 'Revisar';
+    im.done = false;
+  }
+  $('#btnImport').onclick = () => { closeAll(); paso(1); $('#importModal').showModal(); };
+  $('#importBack').onclick = () => paso(1);
+  $('#importFile').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    if (f.size > 3 * 1024 * 1024) { $('#importError').textContent = 'El archivo es muy grande (máx. 3 MB).'; return; }
+    let t = await f.text();
+    if (t.includes('�')) t = new TextDecoder('windows-1252').decode(await f.arrayBuffer()); // CSV de Excel antiguo
+    $('#importText').value = t;
+  });
+
+  function descargar(nombre, filas) {
+    const csv = '﻿' + filas.map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = nombre; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  $('#importForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    if (im.done) { $('#importModal').close(); return; }
+    if (!$('#importStep1').hidden) {
+      im.filas = interpretar(f.texto.value, f.catDefault.value);
+      if (!im.filas.length) { $('#importError').textContent = 'Escribe o pega al menos un producto.'; return; }
+      paso(2); vistaPrevia(); return;
+    }
+    const ok = im.filas.filter((r) => !r.error);
+    const go = $('#importGo'), back = $('#importBack'), bar = $('#importProgress');
+    go.disabled = back.disabled = true; bar.hidden = false;
+    const res = { creados: 0, actualizados: 0, errores: [], codigos: [] };
+    const BLOQUE = 200;
+    try {
+      for (let i = 0; i < ok.length; i += BLOQUE) {
+        go.textContent = `Guardando ${Math.min(i + BLOQUE, ok.length)} de ${ok.length}…`;
+        $('span', bar).style.width = `${Math.round((i / ok.length) * 100)}%`;
+        const r = await api('/api/admin/import', { method: 'POST', body: { filas: ok.slice(i, i + BLOQUE) } });
+        res.creados += r.creados; res.actualizados += r.actualizados; res.errores.push(...r.errores); res.codigos.push(...r.codigos);
+      }
+      $('span', bar).style.width = '100%';
+    } catch (ex) {
+      $('#importError').textContent = `Se detuvo: ${ex.message}. Lo que ya se guardó, guardado está; puedes volver a intentar (no se duplica si los productos tienen código).`;
+    }
+    const porFila = new Map(res.codigos.map((c) => [c.fila, c.codigo]));
+    ok.forEach((r) => { if (porFila.has(r.fila)) r.codigo = porFila.get(r.fila); });
+    $('#importSummary').innerHTML = `✅ <b>${res.creados}</b> nuevos · <b>${res.actualizados}</b> actualizados` +
+      (res.errores.length ? ` · <span class="err-txt">${res.errores.length} con error</span>` : '') +
+      '<br><button type="button" class="linkish" id="importCodes">⬇️ Descargar lista con sus códigos (para etiquetas)</button>';
+    $('#importCodes').onclick = () => descargar('productos-con-codigo.csv', [['codigo', 'nombre', 'categoria', 'precio'], ...ok.filter((r) => porFila.has(r.fila)).map((r) => [r.codigo, r.nombre, r.categoria, r.precio])]);
+    if (res.errores.length) $('#importTable').innerHTML = '<tbody>' + res.errores.map((x) => `<tr class="bad"><td>${x.fila}</td><td colspan="4">${esc(x.error)}</td></tr>`).join('') + '</tbody>';
+    go.disabled = false; back.disabled = false; go.textContent = 'Listo'; im.done = true;
+    if (res.creados + res.actualizados) { f.texto.value = ''; refreshAll(); }
   });
 
   // ----- Oferta destacada -----

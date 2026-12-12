@@ -53,6 +53,7 @@
         <button class="chip" data-cat="bisuteria">Bisutería</button>
         <button class="chip" data-cat="novedades">Novedades</button>
         <button class="chip chip-hot" data-cat="ofertas">🔥 Ofertas</button>
+        <button class="chip" data-cat="sinfoto" id="chipNoPhoto" hidden>📷 Sin foto</button>
       </nav>
     </div>
   </header>
@@ -62,6 +63,7 @@
     <div class="wrap adminbar-row">
       <span class="admin-tag">🔓 Modo administrador</span>
       <button class="btn btn-sm" id="btnNewProduct">+ Producto / Buscar código</button>
+      <button class="btn btn-sm" id="btnImport">📥 Registrar muchos</button>
       <button class="btn btn-sm btn-ghost" id="btnPromo">⭐ Oferta destacada</button>
       <button class="btn btn-sm btn-ghost" id="btnLogout">Salir</button>
     </div>
@@ -228,9 +230,11 @@
   <dialog class="modal modal-wide" id="productModal">
     <form id="productForm" novalidate>
       <h2>Producto</h2>
-      <label class="field">Código <small class="muted">(escríbelo o escanéalo: si ya existe se carga para editar)</small>
-        <input name="codigo" required maxlength="40" autocomplete="off" autocapitalize="characters" placeholder="Ej. PAP-001">
-      </label>
+      <label class="field" for="codigoInput">Código <small class="muted">(escríbelo o escanéalo; si lo dejas vacío se pone solo)</small></label>
+      <div class="code-row">
+        <input id="codigoInput" name="codigo" maxlength="40" autocomplete="off" autocapitalize="characters" placeholder="Vacío = automático (PAP-021…)">
+        <button type="button" class="btn btn-ghost btn-sm" id="btnGenCode">⚡ Generar</button>
+      </div>
       <p class="code-status" id="codeStatus"></p>
       <div class="form-grid">
         <label class="field span2">Nombre<input name="nombre" required maxlength="120"></label>
@@ -268,10 +272,54 @@
         <button type="button" class="btn btn-danger btn-sm" id="productDelete" hidden>Eliminar</button>
         <span class="spacer"></span>
         <button type="button" class="btn btn-ghost" data-close>Cancelar</button>
-        <button class="btn" type="submit" id="productSave">Guardar</button>
+        <button class="btn btn-ghost" type="submit" id="productSave" value="close">Guardar</button>
+        <button class="btn" type="submit" id="productSaveNext" value="next">Guardar y otro ➜</button>
       </div>
     </form>
   </dialog>
+
+  <!-- ===== Registro masivo (admin) ===== -->
+  <dialog class="modal modal-wide" id="importModal">
+    <form id="importForm" novalidate>
+      <h2>📥 Registrar muchos productos</h2>
+      <div id="importStep1">
+        <p class="small">Escribe o pega <b>un producto por renglón</b>. Puedes hacerlo de 2 formas:</p>
+        <div class="import-ways">
+          <div><b>1. Lista rápida</b> (desde el celular o Notas)<br><code>Cuaderno profesional 100 hojas $35</code><br><code>Aretes de perla 45</code><br><span class="muted">El último número es el precio. El código se pone solo.</span></div>
+          <div><b>2. Hoja de cálculo</b> (Excel, Google Sheets, Numbers)<br>Copia las celdas con encabezados <code>codigo · nombre · categoria · precio · descuento · disponible</code> y pégalas aquí, o sube el archivo .csv.<br><a href="/plantilla-productos.csv" download>⬇️ Descargar plantilla</a></div>
+        </div>
+        <div class="form-grid">
+          <label class="field">Categoría (si el renglón no la trae)
+            <select name="catDefault">
+              <option value="papeleria">Papelería</option>
+              <option value="bisuteria">Bisutería</option>
+              <option value="novedades">Novedades</option>
+            </select>
+          </label>
+          <label class="field">O sube un archivo
+            <input type="file" id="importFile" accept=".csv,.tsv,.txt,text/csv,text/plain">
+          </label>
+        </div>
+        <label class="field">Productos
+          <textarea name="texto" id="importText" rows="9" spellcheck="false" placeholder="Lápiz amarillo $5&#10;Cuaderno profesional raya $38&#10;Pulsera tejida 60"></textarea>
+        </label>
+      </div>
+      <div id="importStep2" hidden>
+        <p id="importSummary" class="import-summary"></p>
+        <div class="import-table-wrap"><table class="import-table" id="importTable"></table></div>
+        <div class="progress" id="importProgress" hidden><span></span></div>
+      </div>
+      <p class="form-error" id="importError" role="alert"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-ghost" id="importBack" hidden>← Corregir</button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-ghost" data-close>Cerrar</button>
+        <button class="btn" type="submit" id="importGo">Revisar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <input type="file" id="quickPhoto" accept="image/*" capture="environment" hidden>
 
   <!-- ===== Oferta destacada (admin) ===== -->
   <dialog class="modal" id="promoModal">
