@@ -253,3 +253,23 @@ export function validarProducto(b) {
   p.busqueda = normalizar(`${p.codigo} ${p.nombre} ${p.categoria}`);
   return { p };
 }
+
+// ---------- Códigos automáticos ----------
+export const PREFIJOS = { papeleria: 'PAP', bisuteria: 'BIS', novedades: 'NOV' };
+
+/** Devuelve una función que entrega el siguiente código libre por categoría (PAP-021, BIS-104...). */
+export async function generadorCodigos(env) {
+  const { results } = await env.DB.prepare(
+    "SELECT codigo FROM products WHERE codigo LIKE 'PAP-%' OR codigo LIKE 'BIS-%' OR codigo LIKE 'NOV-%'"
+  ).all();
+  const max = { PAP: 0, BIS: 0, NOV: 0 };
+  for (const { codigo } of results) {
+    const m = /^(PAP|BIS|NOV)-(\d{1,6})$/i.exec(codigo);
+    if (m) max[m[1].toUpperCase()] = Math.max(max[m[1].toUpperCase()], Number(m[2]));
+  }
+  return (categoria) => {
+    const p = PREFIJOS[categoria];
+    max[p] += 1;
+    return `${p}-${String(max[p]).padStart(3, '0')}`;
+  };
+}

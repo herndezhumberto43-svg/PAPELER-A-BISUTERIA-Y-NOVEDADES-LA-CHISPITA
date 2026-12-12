@@ -1,6 +1,6 @@
 // Service worker de La Chispita.
 // Cambia VERSION en cada despliegue con cambios de diseño para refrescar la caché.
-const VERSION = 'chispita-v3';
+const VERSION = 'chispita-v4';
 const STATIC = `${VERSION}-static`;
 const IMAGES = `${VERSION}-img`;
 const SHELL = [

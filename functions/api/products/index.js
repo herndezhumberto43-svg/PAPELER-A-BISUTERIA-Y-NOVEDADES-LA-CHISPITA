@@ -22,6 +22,7 @@ export async function onRequestGet({ request, env }) {
   const binds = [];
   if (CATEGORIAS.includes(cat)) { where.push('categoria = ?'); binds.push(cat); }
   if (cat === 'ofertas') where.push(sqlOferta(promo, binds));
+  if (cat === 'sinfoto') where.push('imagen IS NULL');
   for (const palabra of q.split(' ').filter(Boolean).slice(0, 6)) {
     where.push("busqueda LIKE ? ESCAPE '\\'");
     binds.push(`%${palabra.replace(/[\\%_]/g, (m) => '\\' + m)}%`);
