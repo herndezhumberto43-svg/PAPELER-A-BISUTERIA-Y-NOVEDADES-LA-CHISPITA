@@ -5,6 +5,7 @@ import { ChatPov, DURACION_CHAT } from "./anuncios/ChatPov";
 import { CajaSorpresa, DURACION_CAJA } from "./anuncios/CajaSorpresa";
 import { Caloron, DURACION_CALOR } from "./anuncios/Caloron";
 import { AlRitmo, DURACION_RITMO } from "./anuncios/AlRitmo";
+import { LoteComposiciones } from "./lote";
 
 const comun = {
   fps: 30,
@@ -47,6 +48,7 @@ export const RemotionRoot: React.FC = () => {
         durationInFrames={DURACION_RITMO}
         {...comun}
       />
+      <LoteComposiciones />
     </>
   );
 };

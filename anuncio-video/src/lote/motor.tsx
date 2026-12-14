@@ -1,0 +1,179 @@
+import React from "react";
+import {
+  AbsoluteFill,
+  Audio,
+  Sequence,
+  staticFile,
+  useCurrentFrame,
+  useVideoConfig,
+} from "remotion";
+
+// ---------------------------------------------------------------------------
+//  Guion: la misma estructura para todas las plantillas
+// ---------------------------------------------------------------------------
+export type Categoria = "app" | "tienda" | "visita";
+export type Punto = { t: string; e?: string; de?: "cliente" | "tienda" };
+export type Guion = {
+  id: string;
+  cat: Categoria;
+  plantilla: string;
+  musica: string;
+  gancho: string; // "\n" separa renglones
+  sub?: string;
+  emoji?: string;
+  puntos: Punto[];
+  cierre: string;
+  nieve?: boolean;
+  variante?: number; // cambia la paleta dentro de la plantilla
+};
+
+// Tiempos (múltiplos de 18 cuadros = un tiempo a 100 bpm)
+export const T_GANCHO = 72;
+export const T_PUNTO = 54;
+export const T_CIERRE = 126;
+export const duracion = (g: Guion) =>
+  T_GANCHO + g.puntos.length * T_PUNTO + T_CIERRE;
+
+export const DATOS = {
+  whatsapp: "999 228 1699",
+  direccion: "C. 134 x 55 y 53, Col. El Porvenir",
+  ciudad: "Mérida, Yuc.",
+  horario1: "Lun a Vie 7:00 a.m. – 10:00 p.m.",
+  horario2: "Sáb y Dom 9:00 a.m. – 7:00 p.m.",
+};
+
+/** Renglones de información del cierre según el objetivo del anuncio. */
+export const infoCierre = (cat: Categoria): string[] => {
+  if (cat === "app")
+    return [
+      "Tienda en línea · ¡muy pronto!",
+      "Síguenos para enterarte del lanzamiento",
+    ];
+  if (cat === "tienda") return [DATOS.direccion, `WhatsApp ${DATOS.whatsapp}`];
+  return [DATOS.direccion, DATOS.horario1, DATOS.horario2];
+};
+
+export const lineas = (s: string) =>
+  s.split("\n").map((l, i, arr) => (
+    <React.Fragment key={i}>
+      {l}
+      {i < arr.length - 1 && <br />}
+    </React.Fragment>
+  ));
+
+// ---------------------------------------------------------------------------
+//  Plantilla: cada estilo aporta sus piezas y sus sonidos
+// ---------------------------------------------------------------------------
+export type PiezaProps = { g: Guion; i?: number; dur: number };
+export type Plantilla = {
+  Fondo: React.FC<{ g: Guion }>;
+  Gancho: React.FC<PiezaProps>;
+  Punto: React.FC<PiezaProps & { p: Punto; i: number }>;
+  Cierre: React.FC<PiezaProps>;
+  /** Capa encima de todo (marcos, cintillos, etc.) */
+  Encima?: React.FC<{ g: Guion }>;
+  sonidos: {
+    gancho: [number, string, number][];
+    punto: [number, string, number][];
+    cierre: [number, string, number][];
+  };
+  /** Si es true, los puntos se quedan en pantalla (lista que se acumula). */
+  acumula?: boolean;
+};
+
+const Nieve: React.FC = () => {
+  const frame = useCurrentFrame();
+  return (
+    <AbsoluteFill style={{ pointerEvents: "none" }}>
+      {Array.from({ length: 50 }).map((_, i) => {
+        const x = ((i * 211) % 1080) + Math.sin((frame + i * 17) / 25) * 30;
+        const y = ((i * 397 + frame * (2 + (i % 4))) % 2000) - 60;
+        const s = 8 + (i % 5) * 4;
+        return (
+          <div
+            key={i}
+            style={{
+              position: "absolute",
+              left: x,
+              top: y,
+              width: s,
+              height: s,
+              borderRadius: s,
+              background: "#fff",
+              opacity: 0.85,
+              boxShadow: "0 0 6px rgba(255,255,255,.8)",
+            }}
+          />
+        );
+      })}
+    </AbsoluteFill>
+  );
+};
+
+export const Motor: React.FC<{ g: Guion; plantilla: Plantilla }> = ({
+  g,
+  plantilla: P,
+}) => {
+  const { fps } = useVideoConfig();
+  const n = g.puntos.length;
+  const inicioCierre = T_GANCHO + n * T_PUNTO;
+  const efectos: [number, string, number][] = [
+    ...P.sonidos.gancho,
+    ...g.puntos.flatMap((_, i) =>
+      P.sonidos.punto.map(
+        ([f, s, v]) =>
+          [T_GANCHO + i * T_PUNTO + f, s, v] as [number, string, number],
+      ),
+    ),
+    ...P.sonidos.cierre.map(
+      ([f, s, v]) => [inicioCierre + f, s, v] as [number, string, number],
+    ),
+  ];
+  return (
+    <AbsoluteFill style={{ overflow: "hidden" }}>
+      {efectos.map(([desde, nombre, vol], i) => (
+        <Sequence
+          key={i}
+          from={Math.max(0, desde)}
+          durationInFrames={3 * fps}
+          layout="none"
+        >
+          <Audio src={staticFile(`sonidos/${nombre}.wav`)} volume={vol} />
+        </Sequence>
+      ))}
+      <P.Fondo g={g} />
+      <Sequence durationInFrames={T_GANCHO}>
+        <P.Gancho g={g} dur={T_GANCHO} />
+      </Sequence>
+      {P.acumula ? (
+        <Sequence from={T_GANCHO} durationInFrames={n * T_PUNTO}>
+          {g.puntos.map((p, i) => (
+            <Sequence
+              key={i}
+              from={i * T_PUNTO}
+              durationInFrames={(n - i) * T_PUNTO}
+              layout="none"
+            >
+              <P.Punto g={g} p={p} i={i} dur={(n - i) * T_PUNTO} />
+            </Sequence>
+          ))}
+        </Sequence>
+      ) : (
+        g.puntos.map((p, i) => (
+          <Sequence
+            key={i}
+            from={T_GANCHO + i * T_PUNTO}
+            durationInFrames={T_PUNTO}
+          >
+            <P.Punto g={g} p={p} i={i} dur={T_PUNTO} />
+          </Sequence>
+        ))
+      )}
+      <Sequence from={inicioCierre}>
+        <P.Cierre g={g} dur={T_CIERRE} />
+      </Sequence>
+      {g.nieve && <Nieve />}
+      {P.Encima && <P.Encima g={g} />}
+    </AbsoluteFill>
+  );
+};
