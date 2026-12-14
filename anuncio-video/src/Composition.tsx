@@ -15,28 +15,28 @@ import {
 import { loadFont as loadFredoka } from "@remotion/google-fonts/Fredoka";
 import { loadFont as loadNunito } from "@remotion/google-fonts/Nunito";
 
-const { fontFamily: TITLE } = loadFredoka("normal", {
+export const { fontFamily: TITLE } = loadFredoka("normal", {
   weights: ["500", "600", "700"],
   subsets: ["latin", "latin-ext"],
 });
-const { fontFamily: BODY } = loadNunito("normal", {
+export const { fontFamily: BODY } = loadNunito("normal", {
   weights: ["700", "800", "900"],
   subsets: ["latin", "latin-ext"],
 });
 
 // ---------- Datos de la tienda (editar aquí) ----------
-const TIENDA = {
+export const TIENDA = {
   whatsapp: "999 228 1699",
   direccion: "C. 134 x 55 y 53, Col. El Porvenir, Mérida",
 };
 
 // ---------- Colores de la marca ----------
-const FUCSIA = "#E3166F";
-const FUCSIA_2 = "#FF4DA6";
-const VINO = "#5A0F2E";
-const AMARILLO = "#FFC93C";
-const TURQUESA = "#4FD1C5";
-const WA = "#25D366";
+export const FUCSIA = "#E3166F";
+export const FUCSIA_2 = "#FF4DA6";
+export const VINO = "#5A0F2E";
+export const AMARILLO = "#FFC93C";
+export const TURQUESA = "#4FD1C5";
+export const WA = "#25D366";
 
 const FPS = 30;
 // Duración de cada escena (en cuadros, 30 por segundo)
@@ -63,7 +63,7 @@ export const MyComposition = () => {
 // =====================================================================
 //  Utilidades
 // =====================================================================
-const usePop = (delay = 0, damping = 11) => {
+export const usePop = (delay = 0, damping = 11) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   return spring({
@@ -81,7 +81,7 @@ const useFadeOut = (dur: number, len = 10) => {
   });
 };
 
-const Sparkle: React.FC<{
+export const Sparkle: React.FC<{
   size: number;
   color: string;
   style?: React.CSSProperties;
@@ -97,7 +97,7 @@ const Sparkle: React.FC<{
   </svg>
 );
 
-const Heart: React.FC<{
+export const Heart: React.FC<{
   size: number;
   color: string;
   style?: React.CSSProperties;
@@ -112,7 +112,7 @@ const Heart: React.FC<{
   </svg>
 );
 
-const Flower: React.FC<{
+export const Flower: React.FC<{
   size: number;
   color: string;
   style?: React.CSSProperties;
@@ -184,7 +184,7 @@ const Fondo: React.FC = () => {
 };
 
 // Texto grande tipo "sticker" con borde blanco
-const Sticker: React.FC<{
+export const Sticker: React.FC<{
   children: React.ReactNode;
   size: number;
   color?: string;
@@ -208,7 +208,7 @@ const Sticker: React.FC<{
   </div>
 );
 
-const Pastilla: React.FC<{
+export const Pastilla: React.FC<{
   children: React.ReactNode;
   bg?: string;
   size?: number;
@@ -232,7 +232,7 @@ const Pastilla: React.FC<{
   </div>
 );
 
-const LogoCard: React.FC<{ width: number }> = ({ width }) => (
+export const LogoCard: React.FC<{ width: number }> = ({ width }) => (
   <div
     style={{
       width,
@@ -323,7 +323,7 @@ const Escena2: React.FC = () => {
 // =====================================================================
 //  Escena 3: Teléfono con la app
 // =====================================================================
-const IconoProducto: React.FC<{ tipo: number }> = ({ tipo }) => {
+export const IconoProducto: React.FC<{ tipo: number }> = ({ tipo }) => {
   const s = 120;
   if (tipo === 0)
     // lápiz
@@ -434,7 +434,7 @@ const PRODUCTOS = [
   { n: "Cinta washi", t: 5, c: "Novedades" },
 ];
 
-const PantallaApp: React.FC = () => {
+export const PantallaApp: React.FC = () => {
   const frame = useCurrentFrame();
   const scroll = interpolate(frame, [70, 150], [0, -250], {
     extrapolateLeft: "clamp",
@@ -680,7 +680,7 @@ const PantallaApp: React.FC = () => {
   );
 };
 
-const Telefono: React.FC = () => (
+export const Telefono: React.FC = () => (
   <div
     style={{
       width: 640,
