@@ -152,7 +152,7 @@ export const GUIONES: Guion[] = [
       { t: "¿Y cuándo podré pedir desde el cel?", de: "cliente" },
       { t: "Ya casi: estamos subiendo los productos ✨", de: "tienda" },
     ],
-    cierre: "Síguenos para\nel lanzamiento",
+    cierre: "¡Ya casi!",
   },
   {
     id: "app10-pizarron-tarea",
@@ -200,7 +200,7 @@ export const GUIONES: Guion[] = [
       { t: "Subir los\nproductos…", e: "📦" },
       { t: "Lanzarla\n¡ya casi!", e: "🚀" },
     ],
-    cierre: "Síguenos para\nenterarte",
+    cierre: "¡Ya casi\nla lanzamos!",
   },
   {
     id: "app13-joyeria-coleccion",
@@ -311,7 +311,7 @@ export const GUIONES: Guion[] = [
       { t: "O a domicilio\ndesde $150", e: "🛵" },
       { t: "Lanzamiento\nmuy pronto", e: "🚀" },
     ],
-    cierre: "Síguenos",
+    cierre: "¡Espérala!",
   },
   {
     id: "app20-noticiero-reportaje",
@@ -696,7 +696,7 @@ export const GUIONES: Guion[] = [
     emoji: "🔓",
     gancho: "ABIERTO\nTODOS\nLOS DÍAS",
     puntos: [
-      { t: "LUN A VIE\n7AM–10PM", e: "📅" },
+      { t: "LUN A VIE\n7AM–10PM", e: "🕘" },
       { t: "SÁB Y DOM\n9AM–7PM", e: "☀️" },
     ],
     cierre: "TE\nESPERAMOS",
@@ -789,7 +789,7 @@ export const GUIONES: Guion[] = [
     emoji: "⏰",
     gancho: "Horario de\nLa Chispita",
     puntos: [
-      { t: "Lun a Vie\n7am – 10pm", e: "📅" },
+      { t: "Lun a Vie\n7am – 10pm", e: "🕘" },
       { t: "Sáb y Dom\n9am – 7pm", e: "☀️" },
       { t: "¡Siempre con\nuna sonrisa!", e: "😊" },
     ],
@@ -899,7 +899,7 @@ export const GUIONES: Guion[] = [
     gancho: "Más cerca\nde lo que crees",
     puntos: [
       { t: "En la Col.\nEl Porvenir", e: "🏡" },
-      { t: "Abrimos todos\nlos días", e: "📅" },
+      { t: "Abrimos todos\nlos días", e: "🕘" },
       { t: "Entre semana\nhasta las 10 p.m.", e: "🌙" },
     ],
     cierre: "¡Ven a\nconocernos!",
@@ -945,7 +945,7 @@ export const GUIONES: Guion[] = [
     sub: "HORARIO",
     gancho: "¿A qué hora\nabrimos?",
     puntos: [
-      { t: "Lun-Vie\n7am-10pm", e: "📅" },
+      { t: "Lun-Vie\n7am-10pm", e: "🕘" },
       { t: "Sáb-Dom\n9am-7pm", e: "☀️" },
     ],
     cierre: "¡Ven a\njugar!",
