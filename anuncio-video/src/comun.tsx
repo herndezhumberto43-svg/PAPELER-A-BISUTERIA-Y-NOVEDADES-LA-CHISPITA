@@ -52,14 +52,20 @@ export const Pista: React.FC<{
   total: number;
   volumen?: number;
   efectos: Efecto[];
-}> = ({ musica, archivo, total, volumen = 0.45, efectos }) => {
+  /** Repetir la música si el video dura más que la pista. */
+  loop?: boolean;
+  /** Multiplicador por cuadro (p. ej. bajar la música cuando hay voz). */
+  atenuar?: (f: number) => number;
+}> = ({ musica, archivo, total, volumen = 0.45, efectos, loop, atenuar }) => {
   const { fps } = useVideoConfig();
   return (
     <>
       {musica && (
         <Audio
           src={staticFile(`sonidos/${archivo}.wav`)}
+          loop={loop}
           volume={(f) =>
+            (atenuar ? atenuar(f) : 1) *
             interpolate(
               f,
               [0, 6, total - 30, total],

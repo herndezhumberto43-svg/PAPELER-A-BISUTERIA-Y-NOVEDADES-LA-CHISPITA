@@ -1,7 +1,9 @@
 import React from "react";
 import {
   AbsoluteFill,
+  Audio,
   interpolate,
+  staticFile,
   Sequence,
   useCurrentFrame,
 } from "remotion";
@@ -36,9 +38,9 @@ const E = {
   mapa: [330, 438],
   llego: [438, 492],
   todo: [492, 546],
-  cierre: [546, 630],
+  cierre: [546, 705],
 } as const;
-export const DURACION_RECORRIDO = 630;
+export const DURACION_RECORRIDO = 705;
 
 const CLARO = "#FFF4F8";
 const dur = (k: keyof typeof E) => E[k][1] - E[k][0];
@@ -1005,7 +1007,24 @@ const ESCENAS: [keyof typeof E, React.FC][] = [
   ["cierre", Cierre],
 ];
 
-export const Recorrido: React.FC<Props> = ({ musica = true }) => {
+// Locución (voz es_MX generada con Piper): [cuadro, archivo, duración en cuadros]
+const VOZ: [number, number, number][] = [
+  [24, 0, 35],
+  [70, 1, 63],
+  [156, 2, 92],
+  [268, 3, 47],
+  [336, 4, 56],
+  [444, 5, 22],
+  [498, 6, 42],
+  [556, 7, 135],
+];
+const hablando = (f: number) =>
+  VOZ.some(([d, , l]) => f >= d - 4 && f <= d + l + 4);
+
+export const Recorrido: React.FC<Props & { voz?: boolean }> = ({
+  musica = true,
+  voz = false,
+}) => {
   const tecleo: [number, string, number][] = [];
   for (let i = 0; i < 5; i++) tecleo.push([E.busca[0] + 10 + i * 7, "tecleo", 0.5]);
   return (
@@ -1015,12 +1034,20 @@ export const Recorrido: React.FC<Props> = ({ musica = true }) => {
           <C />
         </Sequence>
       ))}
+      {voz &&
+        VOZ.map(([d, i]) => (
+          <Sequence key={`v${i}`} from={d} durationInFrames={150} layout="none">
+            <Audio src={staticFile(`sonidos/voz-recorrido/voz${i}.wav`)} volume={1} />
+          </Sequence>
+        ))}
       <Pista
         musica={musica}
         archivo="musica_trap"
         total={DURACION_RECORRIDO}
         volumen={0.4}
-        efectos={[
+        loop
+        atenuar={(f) => (voz && hablando(f) ? 0.45 : 1)}
+        efectos={([
           [2, "riser", 0.5],
           [22, "brillo", 0.7],
           [26, "golpe", 0.8],
@@ -1047,7 +1074,11 @@ export const Recorrido: React.FC<Props> = ({ musica = true }) => {
           [E.cierre[0] + 8, "swoosh", 0.6],
           [E.cierre[0] + 26, "brillo", 0.8],
           [E.cierre[0] + 38, "final", 0.8],
-        ]}
+        ] as [number, string, number][]).map(([a, b, c]) => [
+          a,
+          b,
+          voz && hablando(a) ? c * 0.7 : c,
+        ])}
       />
     </AbsoluteFill>
   );
