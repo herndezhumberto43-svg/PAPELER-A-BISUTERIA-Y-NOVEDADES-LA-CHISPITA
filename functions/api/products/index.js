@@ -1,6 +1,6 @@
 import { json, error, normalizar, limpiarCodigo, leerPromo, conPrecio, sqlOferta, soloAdmin, validarProducto, leerJSON, auditar, CATEGORIAS } from '../../../src/lib.js';
 
-// GET /api/products?q=&cat=todos|papeleria|bisuteria|novedades|ofertas&page=1&limit=24
+// GET /api/products?q=&cat=todos|papeleria|bisuteria|novedades|jugueteria|ofertas&page=1&limit=24
 // GET /api/products?codes=PAP-001,BIS-002   (para refrescar el carrito)
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
@@ -46,6 +46,8 @@ export const onRequestPost = soloAdmin(async ({ request, env }) => {
   if (msg) return error(msg);
 
   const previo = await env.DB.prepare('SELECT imagen FROM products WHERE codigo = ?').bind(p.codigo).first();
+  // Producto nuevo cuyo código ya existe (p. ej. dos personas usaron la misma sugerencia): no se sobrescribe.
+  if (body.nuevo === true && previo) return error(`El código ${p.codigo} ya está registrado en otro producto. Usa otro código.`, 409);
   await env.DB.prepare(`INSERT INTO products
       (codigo, nombre, categoria, precio, descuento_tipo, descuento_valor, destacado, disponible, imagen, busqueda)
       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)

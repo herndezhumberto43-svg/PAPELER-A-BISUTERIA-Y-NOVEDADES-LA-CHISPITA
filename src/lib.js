@@ -1,6 +1,6 @@
 // Utilidades compartidas por las Cloudflare Pages Functions.
 
-export const CATEGORIAS = ['papeleria', 'bisuteria', 'novedades'];
+export const CATEGORIAS = ['papeleria', 'bisuteria', 'novedades', 'jugueteria'];
 const TOKEN_HORAS = 8;
 const MAX_INTENTOS = 5;          // fallos de PIN por IP antes de bloquear
 const MAX_GLOBAL = 30;           // fallos totales (todas las IP) antes de pausar el acceso
@@ -252,4 +252,19 @@ export function validarProducto(b) {
   if (p.imagen && !/^productos\/[A-Za-z0-9._-]+$/.test(p.imagen)) return { error: 'Imagen inválida.' };
   p.busqueda = normalizar(`${p.codigo} ${p.nombre} ${p.categoria}`);
   return { p };
+}
+
+// ---------- Códigos sugeridos ----------
+export const PREFIJOS = { papeleria: 'PAP', bisuteria: 'BIS', novedades: 'NOV', jugueteria: 'JUG' };
+
+/** Siguiente código libre de una categoría: PAP-021, JUG-007... (toma el número más alto que ya exista). */
+export async function siguienteCodigo(env, categoria) {
+  const p = PREFIJOS[categoria];
+  const { results } = await env.DB.prepare('SELECT codigo FROM products WHERE codigo LIKE ?').bind(p + '-%').all();
+  let max = 0;
+  for (const { codigo } of results) {
+    const m = /^[A-Z]+-(\d{1,6})$/i.exec(codigo);
+    if (m) max = Math.max(max, Number(m[1]));
+  }
+  return `${p}-${String(max + 1).padStart(3, '0')}`;
 }

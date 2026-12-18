@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS products (
   id              INTEGER PRIMARY KEY AUTOINCREMENT,
   codigo          TEXT    NOT NULL UNIQUE COLLATE NOCASE,   -- PAP-001, BIS-012, código de barras...
   nombre          TEXT    NOT NULL,
-  categoria       TEXT    NOT NULL CHECK (categoria IN ('papeleria','bisuteria','novedades')),
+  categoria       TEXT    NOT NULL CHECK (categoria IN ('papeleria','bisuteria','novedades','jugueteria')),
   precio          REAL    NOT NULL CHECK (precio >= 0),     -- precio base en MXN
   descuento_tipo  TEXT    NOT NULL DEFAULT 'ninguno' CHECK (descuento_tipo IN ('ninguno','porcentaje','monto')),
   descuento_valor REAL    NOT NULL DEFAULT 0 CHECK (descuento_valor >= 0),

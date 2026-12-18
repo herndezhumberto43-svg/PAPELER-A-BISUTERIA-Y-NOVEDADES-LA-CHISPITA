@@ -245,10 +245,10 @@ details summary { cursor: pointer; color: var(--fucsia-2); margin-top: 10px; fon
 
 /* ===== Formularios ===== */
 .field { display: grid; gap: 5px; font-weight: 700; font-size: .9rem; margin-top: 10px; }
-.field input, .field select, .field textarea {
+.field input, .field select, .field textarea, .code-row input {
   width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; font-weight: 500; font-size: 1rem;
 }
-.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--fucsia); box-shadow: 0 0 0 3px var(--fucsia-soft); }
+.field input:focus, .field select:focus, .field textarea:focus, .code-row input:focus { outline: none; border-color: var(--fucsia); box-shadow: 0 0 0 3px var(--fucsia-soft); }
 .field .invalid, .field input:user-invalid { border-color: var(--danger); }
 .check { display: flex; align-items: center; gap: 8px; margin-top: 12px; cursor: pointer; font-weight: 600; }
 .check input { width: 20px; height: 20px; accent-color: var(--fucsia); }
@@ -326,3 +326,20 @@ details summary { cursor: pointer; color: var(--fucsia-2); margin-top: 10px; fon
   .btn-install { display: none; }
   .slide { width: 160px; }
 }
+
+/* ===== Escáner con cámara y sugerencias (admin) ===== */
+.code-row { display: flex; gap: 8px; align-items: stretch; }
+.code-row input { flex: 1; min-width: 0; }
+.code-row .btn { white-space: nowrap; }
+.code-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 4px 0 0; font-size: .9rem; color: var(--muted); }
+.code-suggest b { color: var(--fucsia-2); font-size: 1rem; letter-spacing: .02em; }
+.cat-hint { color: var(--fucsia-2); font-weight: 700; }
+.scan-btn { flex: none; display: grid; place-items: center; width: 38px; height: 38px; margin-right: -6px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--fucsia-soft); color: var(--fucsia-2); cursor: pointer; }
+.scan-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.scan-modal { max-width: 520px; }
+.scan-view { position: relative; border-radius: 14px; overflow: hidden; background: #000; margin: 10px 0; min-height: 200px; }
+.scan-view video { display: block; width: 100%; height: auto; }
+.scan-frame { position: absolute; left: 5%; right: 5%; top: 25%; bottom: 25%; border: 3px solid var(--fucsia); border-radius: 12px; box-shadow: 0 0 0 999px rgba(0, 0, 0, .35); pointer-events: none; }
+.scan-frame::after { content: ''; position: absolute; left: 6%; right: 6%; top: 50%; height: 2px; background: var(--fucsia-2); box-shadow: 0 0 10px var(--fucsia); animation: scanline 1.6s ease-in-out infinite; }
+@keyframes scanline { 0%, 100% { transform: translateY(-34px); } 50% { transform: translateY(34px); } }
+@media (prefers-reduced-motion: reduce) { .scan-frame::after { animation: none; } }
