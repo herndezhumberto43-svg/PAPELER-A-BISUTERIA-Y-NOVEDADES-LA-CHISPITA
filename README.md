@@ -45,6 +45,24 @@ npx wrangler r2 bucket create la-chispita-imagenes   # opcional: fotos (luego ac
    - `ADMIN_PIN`: tu PIN inicial (si no lo pones es `1234`). **Cámbialo** al primer ingreso desde el menú de administrador (el nuevo PIN debe tener 6 a 12 números y no puede ser repetido ni seguido, como 111111 o 123456).
 5. Vuelve a desplegar. Cada `git push` publica la nueva versión.
 
+## Escáner con la cámara, código sugerido y categoría automática
+
+En modo administrador:
+
+- **📷 Escanear** (en la ficha de producto y en el buscador): abre la cámara del celular o tablet y lee el código de barras o QR. Si el código ya existe, se carga para editar. Funciona en iPhone (lector ZXing incluido en `public/vendor/`) y usa el lector nativo del navegador cuando existe.
+- **Código sugerido**: si el producto no trae código, la app propone el siguiente libre de su categoría (`PAP-021`, `JUG-007`…). Solo se usa al tocar «Usar este». Si dos personas usan la misma sugerencia a la vez, el servidor no sobrescribe: avisa que el código ya existe.
+- **Categoría sugerida por el nombre**: con palabras clave (aretes → Bisutería, pelota → Juguetería, taza → Novedades…). Si eliges la categoría a mano, ya no se cambia sola.
+
+### Categoría Juguetería (una sola vez)
+
+Antes de aceptar el cambio, en Cloudflare: **Storage & Databases → D1 → la-chispita-db → Console**, pega todo el contenido de [`db/migraciones/001-jugueteria.sql`](db/migraciones/001-jugueteria.sql) y ejecútalo. Conserva todos los productos (al final muestra cuántos).
+
+## Búsqueda inteligente
+
+La clientela no tiene que escribir el nombre exacto: cada palabra cuenta también con sus sinónimos (libreta = cuaderno, labial = gloss, arracada = arete…), los plurales (lápices → lápiz) y las búsquedas generales traen lo relacionado (regalo → bolsas de regalo, tazas, peluches…; escuela → útiles). Si no hay nada con todas las palabras, se relaja la búsqueda ("labial rojo" → labiales). Los sinónimos están en [`src/sinonimos.js`](src/sinonimos.js).
+
+Para marcas o nombres que no dicen qué son (p. ej. "Maybelline Superstay"), en la ficha del producto hay un campo opcional **Palabras para búsqueda** (p. ej. "labial, maquillaje").
+
 ## Seguridad
 Lo que ya hace la app:
 - **Nadie puede editar sin PIN.** Cada cambio se valida en el servidor; los botones ocultos no bastan para modificar nada.

@@ -46,12 +46,16 @@
       <label class="search">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         <input id="q" type="search" placeholder="Buscar por nombre, código o categoría…" autocomplete="off" enterkeyhint="search" aria-label="Buscar productos">
+        <button type="button" class="scan-btn" id="btnScanSearch" hidden aria-label="Escanear código con la cámara">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2M7 8v8M10 8v8M13 8v8M17 8v8"/></svg>
+        </button>
       </label>
       <nav class="chips" id="chips" aria-label="Categorías">
         <button class="chip active" data-cat="todos">Todos</button>
         <button class="chip" data-cat="papeleria">Papelería</button>
         <button class="chip" data-cat="bisuteria">Bisutería</button>
         <button class="chip" data-cat="novedades">Novedades</button>
+        <button class="chip" data-cat="jugueteria">Juguetería</button>
         <button class="chip chip-hot" data-cat="ofertas">🔥 Ofertas</button>
       </nav>
     </div>
@@ -228,17 +232,24 @@
   <dialog class="modal modal-wide" id="productModal">
     <form id="productForm" novalidate>
       <h2>Producto</h2>
-      <label class="field">Código <small class="muted">(escríbelo o escanéalo: si ya existe se carga para editar)</small>
-        <input name="codigo" required maxlength="40" autocomplete="off" autocapitalize="characters" placeholder="Ej. PAP-001">
-      </label>
+      <label class="field" for="codigoInput">Código <small class="muted">(escanéalo con la cámara, escríbelo o usa el sugerido; si ya existe se carga para editar)</small></label>
+      <div class="code-row">
+        <input id="codigoInput" name="codigo" required maxlength="40" autocomplete="off" autocapitalize="characters" placeholder="Ej. 7501234567890">
+        <button type="button" class="btn btn-sm" id="btnScanCode">📷 Escanear</button>
+      </div>
       <p class="code-status" id="codeStatus"></p>
+      <p class="code-suggest" id="codeSuggest" hidden>💡 ¿No trae código? Sugerido: <b id="codeSuggestVal"></b>
+        <button type="button" class="btn btn-sm btn-ghost" id="btnUseCode">Usar este</button></p>
       <div class="form-grid">
         <label class="field span2">Nombre<input name="nombre" required maxlength="120"></label>
-        <label class="field">Categoría
+        <label class="field span2">Palabras para búsqueda <small class="muted">(opcional: otras formas en que lo buscan, separadas por coma)</small>
+          <input name="palabras" maxlength="200" autocomplete="off" placeholder="Ej. labial, pintura de labios, maquillaje"></label>
+        <label class="field">Categoría <small class="muted cat-hint" id="catHint"></small>
           <select name="categoria" required>
             <option value="papeleria">Papelería</option>
             <option value="bisuteria">Bisutería</option>
             <option value="novedades">Novedades</option>
+            <option value="jugueteria">Juguetería</option>
           </select>
         </label>
         <label class="field">Precio base (MXN)<input name="precio" type="number" min="0" step="0.5" inputmode="decimal" required></label>
@@ -273,6 +284,17 @@
     </form>
   </dialog>
 
+  <!-- ===== Escáner de códigos con la cámara (admin) ===== -->
+  <dialog class="modal scan-modal" id="scanModal" aria-label="Escanear código">
+    <h2>📷 Escanear código</h2>
+    <div class="scan-view">
+      <video id="scanVideo" playsinline muted autoplay></video>
+      <div class="scan-frame" aria-hidden="true"></div>
+    </div>
+    <p class="small center" id="scanMsg">Apunta al código de barras y mantenlo dentro del recuadro.</p>
+    <div class="modal-actions"><span class="spacer"></span><button type="button" class="btn btn-ghost" id="scanCancel">Cancelar</button></div>
+  </dialog>
+
   <!-- ===== Oferta destacada (admin) ===== -->
   <dialog class="modal" id="promoModal">
     <form id="promoForm">
@@ -288,6 +310,7 @@
             <option value="papeleria">Papelería</option>
             <option value="bisuteria">Bisutería</option>
             <option value="novedades">Novedades</option>
+            <option value="jugueteria">Juguetería</option>
           </select>
         </label>
       </div>

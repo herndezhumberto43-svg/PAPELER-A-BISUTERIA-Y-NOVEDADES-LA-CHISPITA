@@ -1,6 +1,6 @@
 // Utilidades compartidas por las Cloudflare Pages Functions.
 
-export const CATEGORIAS = ['papeleria', 'bisuteria', 'novedades'];
+export const CATEGORIAS = ['papeleria', 'bisuteria', 'novedades', 'jugueteria'];
 const TOKEN_HORAS = 8;
 const MAX_INTENTOS = 5;          // fallos de PIN por IP antes de bloquear
 const MAX_GLOBAL = 30;           // fallos totales (todas las IP) antes de pausar el acceso
@@ -87,6 +87,7 @@ export function conPrecio(p, promo) {
     disponible: !!p.disponible,
     imagen: p.imagen ? `/img/${p.imagen}` : null,
     imagen_key: p.imagen || null,
+    palabras: String(p.busqueda || '').split(SEP_PALABRAS)[1] || '',
     actualizado: p.actualizado,
   };
 }
@@ -228,6 +229,8 @@ export async function registrarIntento(env, ip, ok) {
 }
 
 // ---------- Validación de productos ----------
+export const SEP_PALABRAS = ' ¦ ';
+
 export function validarProducto(b) {
   const p = {
     codigo: limpiarCodigo(b.codigo),
@@ -239,6 +242,7 @@ export function validarProducto(b) {
     destacado: b.destacado === true || b.destacado === 1 ? 1 : 0,
     disponible: b.disponible === false || b.disponible === 0 ? 0 : 1,
     imagen: b.imagen ? String(b.imagen).replace(/^\/img\//, '').slice(0, 120) : null,
+    palabras: normalizar(textoLimpio(b.palabras, 200).replace(/[¦|]/g, ' ').replace(/\s*,\s*/g, ', ')),
   };
   if (!/^[A-Z0-9][A-Z0-9._-]{0,39}$/.test(p.codigo)) return { error: 'Código inválido (usa letras, números, guion o punto).' };
   if (!p.nombre) return { error: 'El nombre es obligatorio.' };
@@ -250,6 +254,22 @@ export function validarProducto(b) {
   if (p.descuento_tipo === 'porcentaje' && p.descuento_valor > 100) return { error: 'El porcentaje no puede pasar de 100.' };
   if (p.descuento_tipo === 'monto' && p.descuento_valor > p.precio) return { error: 'El descuento no puede ser mayor que el precio.' };
   if (p.imagen && !/^productos\/[A-Za-z0-9._-]+$/.test(p.imagen)) return { error: 'Imagen inválida.' };
-  p.busqueda = normalizar(`${p.codigo} ${p.nombre} ${p.categoria}`);
+  // Las "palabras para búsqueda" (opcionales) se guardan al final, tras un separador.
+  p.busqueda = normalizar(`${p.codigo} ${p.nombre} ${p.categoria}`) + (p.palabras ? SEP_PALABRAS + p.palabras : '');
   return { p };
+}
+
+// ---------- Códigos sugeridos ----------
+export const PREFIJOS = { papeleria: 'PAP', bisuteria: 'BIS', novedades: 'NOV', jugueteria: 'JUG' };
+
+/** Siguiente código libre de una categoría: PAP-021, JUG-007... (toma el número más alto que ya exista). */
+export async function siguienteCodigo(env, categoria) {
+  const p = PREFIJOS[categoria];
+  const { results } = await env.DB.prepare('SELECT codigo FROM products WHERE codigo LIKE ?').bind(p + '-%').all();
+  let max = 0;
+  for (const { codigo } of results) {
+    const m = /^[A-Z]+-(\d{1,6})$/i.exec(codigo);
+    if (m) max = Math.max(max, Number(m[1]));
+  }
+  return `${p}-${String(max + 1).padStart(3, '0')}`;
 }

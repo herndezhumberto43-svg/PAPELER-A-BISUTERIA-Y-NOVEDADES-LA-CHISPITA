@@ -6,8 +6,8 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
   const money = (n) => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
-  const EMOJI = { papeleria: '✏️', bisuteria: '💎', novedades: '🎁' };
-  const CAT = { todos: 'Todos los productos', papeleria: 'Papelería', bisuteria: 'Bisutería', novedades: 'Novedades', ofertas: '🔥 Ofertas' };
+  const EMOJI = { papeleria: '✏️', bisuteria: '💎', novedades: '🎁', jugueteria: '🧸' };
+  const CAT = { todos: 'Todos los productos', papeleria: 'Papelería', bisuteria: 'Bisutería', novedades: 'Novedades', jugueteria: 'Juguetería', ofertas: '🔥 Ofertas' };
   // K_ADMIN solo es una marca ("1"); la sesión real vive en una cookie HttpOnly que el JS no puede leer.
   const K_CART = 'chispita_carrito', K_CLIENT = 'chispita_cliente', K_ADMIN = 'chispita_admin';
 
@@ -421,12 +421,135 @@
   if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !standalone) $('#installCard details').open = true;
   if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('/service-worker.js').catch(() => {}));
 
+  // ---------- Escáner de códigos con la cámara (celular / tablet) ----------
+  // Usa el lector del propio navegador si existe (Android/Chrome); si no (iPhone), carga ZXing desde /vendor.
+  const FORMATOS = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128', 'code_39', 'code_93', 'itf', 'codabar', 'qr_code'];
+  let zxingCarga = null, audio = null, scanStop = null;
+  const cargarZXing = () => zxingCarga || (zxingCarga = new Promise((ok, mal) => {
+    const s = document.createElement('script');
+    s.src = '/vendor/zxing.min.js';
+    s.onload = () => ok(window.ZXing);
+    s.onerror = () => { zxingCarga = null; mal(new Error('No se pudo cargar el lector de códigos')); };
+    document.head.append(s);
+  }));
+
+  async function crearLector() {
+    if ('BarcodeDetector' in window) {
+      try {
+        const sop = await window.BarcodeDetector.getSupportedFormats();
+        const fmts = FORMATOS.filter((f) => sop.includes(f));
+        if (fmts.length) {
+          const det = new window.BarcodeDetector({ formats: fmts });
+          return async (video) => (await det.detect(video))[0]?.rawValue || null;
+        }
+      } catch { /* se usa ZXing */ }
+    }
+    const Z = await cargarZXing();
+    const F = Z.BarcodeFormat;
+    const hints = new Map();
+    hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39, F.CODE_93, F.ITF, F.CODABAR, F.QR_CODE]);
+    hints.set(Z.DecodeHintType.TRY_HARDER, true);
+    const reader = new Z.MultiFormatReader();
+    reader.setHints(hints);
+    const c = document.createElement('canvas');
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    return async (video) => {
+      const w = video.videoWidth, h = video.videoHeight;
+      if (!w) return null;
+      // Solo la zona del recuadro (90% de ancho, franja central), a máx. 900 px: más rápido y preciso.
+      const cw = Math.round(w * 0.9), ch = Math.round(h * 0.5), k = Math.min(1, 900 / cw);
+      c.width = Math.round(cw * k); c.height = Math.round(ch * k);
+      ctx.drawImage(video, (w - cw) / 2, (h - ch) / 2, cw, ch, 0, 0, c.width, c.height);
+      try {
+        const src = new Z.HTMLCanvasElementLuminanceSource(c);
+        return reader.decodeWithState(new Z.BinaryBitmap(new Z.HybridBinarizer(src))).getText();
+      } catch { return null; } finally { reader.reset(); }
+    };
+  }
+
+  function pitido() {
+    try {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.frequency.value = 1250; g.gain.value = 0.07;
+      o.connect(g).connect(audio.destination);
+      o.start(); o.stop(audio.currentTime + 0.12);
+    } catch { /* sin sonido */ }
+  }
+
+  /** Abre la cámara y resuelve con el texto del código leído (o null si se cancela). */
+  function escanear() {
+    try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.(); } catch { /* opcional */ }
+    return new Promise((resolve) => {
+      const modal = $('#scanModal'), video = $('#scanVideo'), msg = $('#scanMsg');
+      let stream = null, activo = true, t = null;
+      const fin = (valor) => {
+        if (!activo) return;
+        activo = false; clearTimeout(t);
+        stream?.getTracks().forEach((tr) => tr.stop());
+        video.srcObject = null;
+        if (modal.open) modal.close();
+        resolve(valor);
+      };
+      scanStop = () => fin(null);
+      msg.className = 'small center';
+      msg.textContent = 'Abriendo la cámara…';
+      modal.showModal();
+      if (!navigator.mediaDevices?.getUserMedia) {
+        msg.className = 'small center form-error';
+        msg.textContent = 'Este navegador no permite usar la cámara. Abre la tienda en Safari o Chrome.';
+        return;
+      }
+      (async () => {
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+          if (!activo) { stream.getTracks().forEach((tr) => tr.stop()); return; }
+          video.srcObject = stream;
+          await video.play().catch(() => {});
+          const leer = await crearLector();
+          msg.textContent = 'Apunta al código de barras (de lado, dentro del recuadro).';
+          const ciclo = async () => {
+            if (!activo) return;
+            let v = null;
+            try { v = await leer(video); } catch { /* siguiente cuadro */ }
+            if (v && activo) { pitido(); navigator.vibrate?.(80); fin(String(v).trim()); return; }
+            t = setTimeout(ciclo, 110);
+          };
+          ciclo();
+        } catch (e) {
+          if (!activo) return;
+          msg.className = 'small center form-error';
+          msg.textContent = e?.name === 'NotAllowedError'
+            ? 'No se dio permiso para usar la cámara. En iPhone: Ajustes › Safari › Cámara › Permitir (o toca “aA” en la barra de direcciones). Luego vuelve a intentar.'
+            : (e?.message?.includes('lector') ? e.message : 'No se pudo abrir la cámara.');
+        }
+      })();
+    });
+  }
+  $('#scanCancel').onclick = () => scanStop?.();
+  $('#scanModal').addEventListener('close', () => scanStop?.()); // tecla Esc / gesto atrás
+
+  const CODIGO_OK = /^[A-Z0-9][A-Z0-9._-]{0,39}$/;
+  async function escanearCodigo() {
+    const v = await escanear();
+    if (!v) return null;
+    const code = v.toUpperCase().replace(/\s+/g, '');
+    if (!CODIGO_OK.test(code)) { toast('Ese código tiene caracteres no válidos. Escríbelo a mano.', true); return null; }
+    return code;
+  }
+  $('#btnScanSearch').onclick = async () => {
+    const code = await escanearCodigo();
+    if (!code) return;
+    $('#q').value = code;
+    onSearch();
+  };
+
   // ================== MODO ADMINISTRADOR ==================
   function showAdminUI(on) {
     $('#adminBar').hidden = !on;
     $('#btnChangePin').hidden = !on;
     $('#btnLogout2').hidden = !on;
     $('#btnAdmin').hidden = on;
+    $('#btnScanSearch').hidden = !on;
   }
   function setAdmin(on) {
     state.admin = on;
@@ -493,13 +616,37 @@
 
   function refreshAll() { loadPage(true); loadFeatured(); }
 
+  // ----- Categoría sugerida por el nombre (palabras clave; tú confirmas o la cambias) -----
+  const PALABRAS = {
+    papeleria: ['cuaderno', 'libreta', 'block', 'lapiz', 'lapices', 'lapicero', 'portaminas', 'puntillas', 'pluma', 'boligrafo', 'plumon', 'marcador', 'marcatexto', 'resaltador', 'colores', 'crayola', 'crayon', 'borrador', 'goma de borrar', 'sacapuntas', 'regla', 'escuadra', 'transportador', 'compas', 'juego de geometria', 'tijera', 'pegamento', 'resistol', 'silicon', 'cinta', 'diurex', 'masking', 'hoja', 'papel', 'cartulina', 'foami', 'fomi', 'carpeta', 'folder', 'sobre', 'clip', 'grapa', 'engrapadora', 'perforadora', 'corrector', 'calculadora', 'lapicera', 'estuche', 'post it', 'notas adhesivas', 'etiqueta', 'plastilina', 'acuarela', 'pincel', 'pintura', 'tempera', 'gis', 'pizarron', 'mapa', 'monografia', 'biografia', 'cartucho', 'tinta', 'mochila', 'forro', 'enmicado', 'mica', 'papel china', 'papel crepe', 'celofan', 'brillantina', 'diamantina', 'lentejuela', 'abatelenguas', 'palitos de madera'],
+    bisuteria: ['arete', 'collar', 'pulsera', 'anillo', 'cadena', 'dije', 'tobillera', 'gargantilla', 'choker', 'piercing', 'argolla', 'brazalete', 'bisuteria', 'perla', 'broche', 'pasador', 'pinza para cabello', 'pinza de cabello', 'pinza', 'liga para cabello', 'liga', 'scrunchie', 'diadema', 'tiara', 'mono para cabello', 'reloj', 'joyero', 'set de aretes', 'juego de aretes'],
+    jugueteria: ['juguete', 'pelota', 'balon', 'muneca', 'muneco', 'carrito', 'carro de juguete', 'peluche', 'rompecabezas', 'lego', 'bloques', 'yoyo', 'trompo', 'canica', 'loteria', 'domino', 'baraja', 'juego de mesa', 'juegos de mesa', 'pop it', 'squishy', 'slime', 'burbujas', 'pistola de agua', 'dinosaurio', 'robot', 'figura de accion', 'figura', 'avion', 'tren', 'pista', 'patineta', 'game', 'matatena', 'papalote', 'didactico', 'sonaja', 'cubo rubik', 'cubo magico', 'spinner', 'fidget', 'pistola', 'espada', 'cocinita', 'tetera de juguete'],
+    novedades: ['taza', 'termo', 'vaso', 'botella', 'llavero', 'regalo', 'papel de regalo', 'papel regalo', 'bolsa de regalo', 'bolsa', 'envoltura', 'mono de regalo', 'globo', 'vela', 'adorno', 'decoracion', 'cojin', 'portarretrato', 'alcancia', 'lampara', 'espejo', 'cartera', 'monedero', 'cosmetiquera', 'maquillaje', 'labial', 'brillo labial', 'perfume', 'cepillo', 'peine', 'lentes', 'sombrilla', 'paraguas', 'abanico', 'gorra', 'calcetin', 'lonchera', 'tupper', 'unas postizas', 'esmalte', 'tarjeta',, 'pinata', 'confeti', 'serpentina'],
+  };
+  const sinAcentos = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const REGLAS = Object.entries(PALABRAS).flatMap(([cat, ws]) => ws.map((w) => ({ cat, w, re: new RegExp('(^|[^a-z0-9])' + w.replace(/ /g, '\\s+')) })));
+  // Gana la palabra que aparece primero en el nombre ("Pulsera de juguete" → bisutería); si empatan, la más larga.
+  function categoriaPorNombre(nombre) {
+    const t = sinAcentos(nombre);
+    let mejor = null;
+    for (const r of REGLAS) {
+      const m = r.re.exec(t);
+      if (!m) continue;
+      const pos = m.index + m[1].length;
+      if (!mejor || pos < mejor.pos || (pos === mejor.pos && r.w.length > mejor.w.length)) mejor = { pos, w: r.w, cat: r.cat };
+    }
+    return mejor?.cat || null;
+  }
+
   // ----- Formulario de producto (busca por código) -----
   const pf = $('#productForm');
   const photo = { key: null, blob: null, url: null };
   let loadedCode = null;
+  let catTocada = false;      // ¿la persona eligió la categoría a mano?
+  let sugerido = null;        // último código sugerido
 
   function resetProductFields() {
-    ['nombre', 'precio'].forEach((k) => (pf[k].value = ''));
+    ['nombre', 'precio', 'palabras'].forEach((k) => (pf[k].value = ''));
     pf.categoria.value = 'papeleria';
     pf.descuento_tipo.value = 'ninguno';
     pf.descuento_valor.value = 0;
@@ -507,6 +654,8 @@
     pf.destacado.checked = false;
     setPhoto(null);
     loadedCode = null;
+    catTocada = false;
+    $('#catHint').textContent = '';
     $('#productDelete').hidden = true;
     updatePreview();
   }
@@ -525,6 +674,7 @@
   function fillProduct(p) {
     pf.codigo.value = p.codigo;
     pf.nombre.value = p.nombre;
+    pf.palabras.value = p.palabras || '';
     pf.categoria.value = p.categoria;
     pf.precio.value = p.precio;
     pf.descuento_tipo.value = p.descuento_tipo;
@@ -534,6 +684,8 @@
     setPhoto(p.imagen_key);
     loadedCode = p.codigo;
     $('#productDelete').hidden = false;
+    $('#codeSuggest').hidden = true;
+    $('#catHint').textContent = '';
     updatePreview();
   }
 
@@ -542,7 +694,7 @@
     const code = pf.codigo.value.trim().toUpperCase();
     const st = $('#codeStatus');
     const id = ++lookupId;
-    if (!code) { st.textContent = ''; st.className = 'code-status'; if (loadedCode) resetProductFields(); return; }
+    if (!code) { st.textContent = ''; st.className = 'code-status'; if (loadedCode) resetProductFields(); sugerirCodigo(); return; }
     st.textContent = 'Buscando código…'; st.className = 'code-status';
     try {
       const { producto } = await api('/api/products/' + encodeURIComponent(code));
@@ -556,6 +708,7 @@
         if (loadedCode) resetProductFields();
         st.textContent = '✨ Código nuevo: completa los datos para registrarlo.';
         st.className = 'code-status new';
+        if (code !== sugerido) $('#codeSuggest').hidden = true;
       } else { st.textContent = 'No se pudo consultar el código.'; st.className = 'code-status'; }
     }
   }
@@ -563,6 +716,53 @@
   pf.codigo.addEventListener('input', lookupDebounced);
   // Los lectores de código de barras suelen enviar "Enter" al final.
   pf.codigo.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); lookupCode(); pf.nombre.focus(); } });
+
+  // Escanear con la cámara: pone el código, lo busca (si existe se carga) y pasa al nombre.
+  $('#btnScanCode').onclick = async () => {
+    const code = await escanearCodigo();
+    if (!code) return;
+    pf.codigo.value = code;
+    $('#productError').textContent = '';
+    await lookupCode();
+    pf.nombre.focus();
+  };
+
+  // Código sugerido para productos que no traen código (no se usa hasta que tocas «Usar este»).
+  let sugId = 0;
+  async function sugerirCodigo() {
+    const box = $('#codeSuggest');
+    const actual = pf.codigo.value.trim().toUpperCase();
+    const usandoSugerido = actual && actual === sugerido;
+    if (loadedCode || (actual && !usandoSugerido)) { box.hidden = true; return; }
+    const id = ++sugId;
+    try {
+      const { codigo } = await api('/api/admin/next-code?cat=' + encodeURIComponent(pf.categoria.value));
+      if (id !== sugId || loadedCode) return;
+      sugerido = codigo;
+      if (usandoSugerido) { pf.codigo.value = codigo; box.hidden = true; return; } // cambió la categoría: nuevo prefijo
+      $('#codeSuggestVal').textContent = codigo;
+      box.hidden = !!pf.codigo.value.trim();
+    } catch { box.hidden = true; }
+  }
+  $('#btnUseCode').onclick = () => {
+    pf.codigo.value = sugerido;
+    $('#productError').textContent = '';
+    $('#codeSuggest').hidden = true;
+    $('#codeStatus').textContent = '✨ Código sugerido aceptado.';
+    $('#codeStatus').className = 'code-status new';
+    pf.nombre.focus();
+  };
+  pf.codigo.addEventListener('input', () => { if (!pf.codigo.value.trim()) sugerirCodigo(); else if (pf.codigo.value.trim().toUpperCase() !== sugerido) $('#codeSuggest').hidden = true; });
+
+  // Categoría: la eliges tú, o se sugiere sola según el nombre mientras no la toques.
+  pf.categoria.addEventListener('change', () => { catTocada = true; $('#catHint').textContent = ''; sugerirCodigo(); });
+  pf.nombre.addEventListener('input', debounce(() => {
+    if (catTocada || loadedCode) return;
+    const cat = categoriaPorNombre(pf.nombre.value);
+    if (!cat) return;
+    $('#catHint').textContent = '✨ sugerida por el nombre';
+    if (cat !== pf.categoria.value) { pf.categoria.value = cat; sugerirCodigo(); }
+  }, 300));
 
   function updatePreview() {
     const precio = Number(pf.precio.value) || 0;
@@ -585,7 +785,9 @@
     $('#codeStatus').className = 'code-status';
     $('#productModal').showModal();
     fotosActivas().then((on) => { $('#productForm .photo').hidden = !on; $('#photoOff').hidden = on; });
-    if (code) { pf.codigo.value = code; lookupCode(); } else pf.codigo.focus();
+    sugerido = null;
+    $('#codeSuggest').hidden = true;
+    if (code) { pf.codigo.value = code; lookupCode(); } else { pf.codigo.focus(); sugerirCodigo(); }
   }
   // Pregunta una vez al servidor si el espacio de fotos (R2) está configurado.
   async function fotosActivas() {
@@ -638,28 +840,37 @@
     const err = $('#productError');
     err.textContent = '';
     const save = $('#productSave');
+    if (!pf.codigo.value.trim()) {
+      err.textContent = sugerido ? 'Falta el código: escanéalo, escríbelo o toca «Usar este» para el sugerido.' : 'Falta el código: escanéalo o escríbelo.';
+      sugerirCodigo();
+      return;
+    }
     save.disabled = true;
     try {
       let imagen = photo.key;
       if (photo.blob) {
         save.textContent = 'Subiendo foto…';
         imagen = (await api('/api/upload', { method: 'POST', raw: photo.blob, type: photo.blob.type })).key;
+        setPhoto(imagen); // si algo falla después, no se vuelve a subir
       }
       save.textContent = 'Guardando…';
       const r = await api('/api/products', {
         method: 'POST',
         body: {
-          codigo: pf.codigo.value, nombre: pf.nombre.value, categoria: pf.categoria.value,
+          codigo: pf.codigo.value, nombre: pf.nombre.value, palabras: pf.palabras.value, categoria: pf.categoria.value,
           precio: pf.precio.value, descuento_tipo: pf.descuento_tipo.value, descuento_valor: pf.descuento_valor.value,
           disponible: pf.disponible.checked, destacado: pf.destacado.checked, imagen,
+          nuevo: !loadedCode, // si es nuevo y el código ya existe, el servidor no lo sobrescribe
         },
       });
       $('#productModal').close();
       toast(r.nuevo ? `✨ Producto ${r.producto.codigo} registrado` : `✅ Producto ${r.producto.codigo} actualizado`, false,
         { label: 'Otro', fn: () => openProduct() });
       refreshAll();
-    } catch (ex) { err.textContent = ex.message; }
-    finally { save.disabled = false; save.textContent = 'Guardar'; }
+    } catch (ex) {
+      err.textContent = ex.message;
+      if (ex.status === 409 && pf.codigo.value.trim().toUpperCase() === sugerido) { pf.codigo.value = ''; $('#codeStatus').textContent = ''; sugerirCodigo(); }
+    } finally { save.disabled = false; save.textContent = 'Guardar'; }
   });
 
   // ----- Oferta destacada -----
