@@ -242,6 +242,8 @@
         <button type="button" class="btn btn-sm btn-ghost" id="btnUseCode">Usar este</button></p>
       <div class="form-grid">
         <label class="field span2">Nombre<input name="nombre" required maxlength="120"></label>
+        <label class="field span2">Palabras para búsqueda <small class="muted">(opcional: otras formas en que lo buscan, separadas por coma)</small>
+          <input name="palabras" maxlength="200" autocomplete="off" placeholder="Ej. labial, pintura de labios, maquillaje"></label>
         <label class="field">Categoría <small class="muted cat-hint" id="catHint"></small>
           <select name="categoria" required>
             <option value="papeleria">Papelería</option>

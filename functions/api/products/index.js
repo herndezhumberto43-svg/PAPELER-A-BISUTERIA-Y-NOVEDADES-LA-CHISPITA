@@ -1,3 +1,4 @@
+import { palabrasDe, expandir } from '../../../src/sinonimos.js';
 import { json, error, normalizar, limpiarCodigo, leerPromo, conPrecio, sqlOferta, soloAdmin, validarProducto, leerJSON, auditar, CATEGORIAS } from '../../../src/lib.js';
 
 // GET /api/products?q=&cat=todos|papeleria|bisuteria|novedades|jugueteria|ofertas&page=1&limit=24
@@ -22,20 +23,38 @@ export async function onRequestGet({ request, env }) {
   const binds = [];
   if (CATEGORIAS.includes(cat)) { where.push('categoria = ?'); binds.push(cat); }
   if (cat === 'ofertas') where.push(sqlOferta(promo, binds));
-  for (const palabra of q.split(' ').filter(Boolean).slice(0, 6)) {
-    where.push("busqueda LIKE ? ESCAPE '\\'");
-    binds.push(`%${palabra.replace(/[\\%_]/g, (m) => '\\' + m)}%`);
+  // Búsqueda inteligente: cada palabra cuenta también con sus sinónimos (libreta = cuaderno, labial = gloss…)
+  // y las búsquedas generales traen lo relacionado (regalo → bolsas de regalo, tazas, peluches…).
+  const palabras = q ? palabrasDe(q) : [];
+  const porPalabra = Math.max(1, Math.min(14, Math.floor(60 / (palabras.length || 1))));
+  const like = (t) => `%${t.replace(/[\\%_]/g, (m) => '\\' + m)}%`;
+  const grupos = palabras.map((w) => expandir(w).slice(0, porPalabra));
+  const condicion = (g, b) => { b.push(...g.map(like)); return '(' + g.map(() => "busqueda LIKE ? ESCAPE '\\'").join(' OR ') + ')'; };
+
+  const consultar = async (gs, unir = ' AND ') => {
+    const wh = [...where], b = [...binds];
+    if (gs.length) wh.push('(' + gs.map((g) => condicion(g, b)).join(unir) + ')');
+    const w = wh.length ? `WHERE ${wh.join(' AND ')}` : '';
+    const total = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM products ${w}`).bind(...b).first()).n;
+    return { w, b, total };
+  };
+  // Todas las palabras deben coincidir; si así no hay nada, se relaja ("labial rojo" → labiales).
+  let r = await consultar(grupos);
+  if (!r.total && grupos.length > 1) {
+    // Sin resultados con todas: se quedan las palabras que nombran un tipo de producto (las que tienen sinónimos).
+    const tipos = grupos.filter((g) => g.length > 1);
+    r = await consultar(tipos.length && tipos.length < grupos.length ? tipos : grupos, ' OR ');
   }
-  const w = where.length ? `WHERE ${where.join(' AND ')}` : '';
 
-  const total = (await env.DB.prepare(`SELECT COUNT(*) AS n FROM products ${w}`).bind(...binds).first()).n;
+  // Primero el código exacto, luego lo que dice literalmente lo buscado, luego los sinónimos.
+  const literal = palabras.length ? palabras.map(() => "busqueda LIKE ? ESCAPE '\\'").join(' AND ') : '1 = 0'; // (un número solo sería un índice de columna)
   const { results } = await env.DB.prepare(
-    `SELECT * FROM products ${w}
-     ORDER BY (codigo = ?) DESC, disponible DESC, nombre COLLATE NOCASE
+    `SELECT * FROM products ${r.w}
+     ORDER BY (codigo = ?) DESC, (${literal}) DESC, disponible DESC, nombre COLLATE NOCASE
      LIMIT ? OFFSET ?`
-  ).bind(...binds, limpiarCodigo(url.searchParams.get('q')), limit, (page - 1) * limit).all();
+  ).bind(...r.b, limpiarCodigo(url.searchParams.get('q')), ...palabras.map(like), limit, (page - 1) * limit).all();
 
-  return json({ items: results.map((p) => conPrecio(p, promo)), total, page, pages: Math.ceil(total / limit), promo });
+  return json({ items: results.map((p) => conPrecio(p, promo)), total: r.total, page, pages: Math.ceil(r.total / limit), promo });
 }
 
 // POST /api/products  — crea o actualiza (por código). Solo administrador.

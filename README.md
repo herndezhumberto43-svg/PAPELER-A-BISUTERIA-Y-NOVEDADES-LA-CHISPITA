@@ -57,6 +57,12 @@ En modo administrador:
 
 Antes de aceptar el cambio, en Cloudflare: **Storage & Databases → D1 → la-chispita-db → Console**, pega todo el contenido de [`db/migraciones/001-jugueteria.sql`](db/migraciones/001-jugueteria.sql) y ejecútalo. Conserva todos los productos (al final muestra cuántos).
 
+## Búsqueda inteligente
+
+La clientela no tiene que escribir el nombre exacto: cada palabra cuenta también con sus sinónimos (libreta = cuaderno, labial = gloss, arracada = arete…), los plurales (lápices → lápiz) y las búsquedas generales traen lo relacionado (regalo → bolsas de regalo, tazas, peluches…; escuela → útiles). Si no hay nada con todas las palabras, se relaja la búsqueda ("labial rojo" → labiales). Los sinónimos están en [`src/sinonimos.js`](src/sinonimos.js).
+
+Para marcas o nombres que no dicen qué son (p. ej. "Maybelline Superstay"), en la ficha del producto hay un campo opcional **Palabras para búsqueda** (p. ej. "labial, maquillaje").
+
 ## Seguridad
 Lo que ya hace la app:
 - **Nadie puede editar sin PIN.** Cada cambio se valida en el servidor; los botones ocultos no bastan para modificar nada.

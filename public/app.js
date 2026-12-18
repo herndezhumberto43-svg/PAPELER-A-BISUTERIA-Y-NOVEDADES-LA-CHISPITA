@@ -646,7 +646,7 @@
   let sugerido = null;        // último código sugerido
 
   function resetProductFields() {
-    ['nombre', 'precio'].forEach((k) => (pf[k].value = ''));
+    ['nombre', 'precio', 'palabras'].forEach((k) => (pf[k].value = ''));
     pf.categoria.value = 'papeleria';
     pf.descuento_tipo.value = 'ninguno';
     pf.descuento_valor.value = 0;
@@ -674,6 +674,7 @@
   function fillProduct(p) {
     pf.codigo.value = p.codigo;
     pf.nombre.value = p.nombre;
+    pf.palabras.value = p.palabras || '';
     pf.categoria.value = p.categoria;
     pf.precio.value = p.precio;
     pf.descuento_tipo.value = p.descuento_tipo;
@@ -856,7 +857,7 @@
       const r = await api('/api/products', {
         method: 'POST',
         body: {
-          codigo: pf.codigo.value, nombre: pf.nombre.value, categoria: pf.categoria.value,
+          codigo: pf.codigo.value, nombre: pf.nombre.value, palabras: pf.palabras.value, categoria: pf.categoria.value,
           precio: pf.precio.value, descuento_tipo: pf.descuento_tipo.value, descuento_valor: pf.descuento_valor.value,
           disponible: pf.disponible.checked, destacado: pf.destacado.checked, imagen,
           nuevo: !loadedCode, // si es nuevo y el código ya existe, el servidor no lo sobrescribe
