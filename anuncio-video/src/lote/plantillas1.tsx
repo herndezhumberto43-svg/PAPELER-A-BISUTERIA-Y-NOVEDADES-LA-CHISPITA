@@ -71,11 +71,11 @@ export const Stickers: Plantilla = {
       </AbsoluteFill>
     );
   },
-  Gancho: ({ g }) => {
+  Gancho: ({ g, dur }) => {
     const frame = useCurrentFrame();
     const a = useResorte(0, 9, 150);
     const b = useResorte(16, 11);
-    const fuera = interpolate(frame, [62, 72], [1, 0], clamp);
+    const fuera = interpolate(frame, [dur - 10, dur], [1, 0], clamp);
     return (
       <AbsoluteFill
         style={{
@@ -106,11 +106,11 @@ export const Stickers: Plantilla = {
       </AbsoluteFill>
     );
   },
-  Punto: ({ p, i }) => {
+  Punto: ({ p, i, dur }) => {
     const frame = useCurrentFrame();
     const a = useResorte(0, 10, 160);
     const lado = i % 2 ? 1 : -1;
-    const fuera = interpolate(frame, [46, 54], [1, 0], clamp);
+    const fuera = interpolate(frame, [dur - 8, dur], [1, 0], clamp);
     return (
       <AbsoluteFill
         style={{
@@ -287,13 +287,13 @@ export const Neon: Plantilla = {
       </AbsoluteFill>
     );
   },
-  Gancho: ({ g }) => {
+  Gancho: ({ g, dur }) => {
     const frame = useCurrentFrame();
     const c = neonDe(g.variante);
     const z = interpolate(frame, [0, 70], [1.12, 1], clamp);
     const glitch = frame % 19 < 2 ? 12 : 0;
     const b = useResorte(22, 12);
-    const fuera = interpolate(frame, [64, 72], [1, 0], clamp);
+    const fuera = interpolate(frame, [dur - 8, dur], [1, 0], clamp);
     return (
       <AbsoluteFill
         style={{
@@ -335,7 +335,7 @@ export const Neon: Plantilla = {
       </AbsoluteFill>
     );
   },
-  Punto: ({ g, p, i }) => {
+  Punto: ({ g, p, i, dur }) => {
     const frame = useCurrentFrame();
     const c = i % 2 ? NEONES[((g.variante ?? 0) + 1) % 3] : neonDe(g.variante);
     const x = interpolate(frame, [0, 8], [i % 2 ? 1100 : -1100, 0], {
@@ -343,7 +343,7 @@ export const Neon: Plantilla = {
       easing: Easing.out(Easing.back(1.4)),
     });
     const glitch = frame % 23 < 2 ? -10 : 0;
-    const fuera = interpolate(frame, [46, 54], [1, 0], clamp);
+    const fuera = interpolate(frame, [dur - 8, dur], [1, 0], clamp);
     return (
       <AbsoluteFill
         style={{
@@ -534,11 +534,11 @@ export const Comic: Plantilla = {
       />
     );
   },
-  Gancho: ({ g }) => {
+  Gancho: ({ g, dur }) => {
     const frame = useCurrentFrame();
     const a = useResorte(0, 8, 190);
     const b = useResorte(10, 9, 170);
-    const fuera = interpolate(frame, [64, 72], [1, 0], clamp);
+    const fuera = interpolate(frame, [dur - 8, dur], [1, 0], clamp);
     return (
       <AbsoluteFill
         style={{
@@ -573,13 +573,13 @@ export const Comic: Plantilla = {
       </AbsoluteFill>
     );
   },
-  Punto: ({ p, i }) => {
+  Punto: ({ p, i, dur }) => {
     const frame = useCurrentFrame();
     const a = interpolate(frame, [0, 9], [0, 1], {
       ...clamp,
       easing: Easing.out(Easing.back(1.8)),
     });
-    const fuera = interpolate(frame, [46, 54], [1, 0], clamp);
+    const fuera = interpolate(frame, [dur - 8, dur], [1, 0], clamp);
     const colores = ["#FFE082", "#B3E5FC", "#FFCCBC", "#E1BEE7"];
     return (
       <AbsoluteFill
@@ -794,10 +794,10 @@ const Golpe: React.FC<{
 
 export const Ritmo: Plantilla = {
   Fondo: () => null,
-  Gancho: ({ g }) => {
+  Gancho: ({ g, dur }) => {
     const frame = useCurrentFrame();
     const partes = g.gancho.split("\n");
-    const por = Math.floor(72 / partes.length);
+    const por = Math.floor(dur / partes.length);
     const k = Math.min(partes.length - 1, Math.floor(frame / por));
     const [bg, c] =
       COLORES_RITMO[(k + (g.variante ?? 0)) % COLORES_RITMO.length];

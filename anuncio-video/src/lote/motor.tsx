@@ -25,14 +25,23 @@ export type Guion = {
   cierre: string;
   nieve?: boolean;
   variante?: number; // cambia la paleta dentro de la plantilla
+  /** Tiempos propios (versión con voz): gancho, punto y cierre en cuadros. */
+  t?: { g: number; p: number; c: number };
+  /** Locución: carpeta en public/sonidos/voz-lote/ (solo versión con voz). */
+  voz?: boolean;
 };
 
 // Tiempos (múltiplos de 18 cuadros = un tiempo a 100 bpm)
 export const T_GANCHO = 72;
 export const T_PUNTO = 54;
 export const T_CIERRE = 126;
+export const tG = (g: Guion) => g.t?.g ?? T_GANCHO;
+export const tP = (g: Guion) => g.t?.p ?? T_PUNTO;
+export const tC = (g: Guion) => g.t?.c ?? T_CIERRE;
 export const duracion = (g: Guion) =>
-  T_GANCHO + g.puntos.length * T_PUNTO + T_CIERRE;
+  tG(g) + g.puntos.length * tP(g) + tC(g);
+/** Cuadro donde empieza a hablar la voz dentro de cada segmento. */
+export const VOZ_RETRASO = 4;
 
 export const DATOS = {
   whatsapp: "999 228 1699",
@@ -116,13 +125,30 @@ export const Motor: React.FC<{ g: Guion; plantilla: Plantilla }> = ({
 }) => {
   const { fps } = useVideoConfig();
   const n = g.puntos.length;
-  const inicioCierre = T_GANCHO + n * T_PUNTO;
+  const TG = tG(g);
+  const TP = tP(g);
+  const TC = tC(g);
+  const inicioCierre = TG + n * TP;
+  const voces: [number, string][] = g.voz
+    ? [
+        [VOZ_RETRASO, "gancho"],
+        ...g.puntos.map(
+          (_, i) => [TG + i * TP + VOZ_RETRASO, `p${i}`] as [number, string],
+        ),
+        [inicioCierre + VOZ_RETRASO, "cierre"],
+      ]
+    : [];
+  const conVoz = (f: number) =>
+    voces.some(([d], i) => {
+      const fin = i + 1 < voces.length ? voces[i + 1][0] : d + TC;
+      return f >= d && f < fin - 8;
+    });
   const efectos: [number, string, number][] = [
     ...P.sonidos.gancho,
     ...g.puntos.flatMap((_, i) =>
       P.sonidos.punto.map(
         ([f, s, v]) =>
-          [T_GANCHO + i * T_PUNTO + f, s, v] as [number, string, number],
+          [TG + i * TP + f, s, v] as [number, string, number],
       ),
     ),
     ...P.sonidos.cierre.map(
@@ -138,23 +164,39 @@ export const Motor: React.FC<{ g: Guion; plantilla: Plantilla }> = ({
           durationInFrames={3 * fps}
           layout="none"
         >
-          <Audio src={staticFile(`sonidos/${nombre}.wav`)} volume={vol} />
+          <Audio
+            src={staticFile(`sonidos/${nombre}.wav`)}
+            volume={conVoz(desde) ? vol * 0.6 : vol}
+          />
+        </Sequence>
+      ))}
+      {voces.map(([desde, archivo]) => (
+        <Sequence
+          key={archivo}
+          from={desde}
+          durationInFrames={TC + 30}
+          layout="none"
+        >
+          <Audio
+            src={staticFile(`sonidos/voz-lote/${g.id}/${archivo}.mp3`)}
+            volume={1}
+          />
         </Sequence>
       ))}
       <P.Fondo g={g} />
-      <Sequence durationInFrames={T_GANCHO}>
-        <P.Gancho g={g} dur={T_GANCHO} />
+      <Sequence durationInFrames={TG}>
+        <P.Gancho g={g} dur={TG} />
       </Sequence>
       {P.acumula ? (
-        <Sequence from={T_GANCHO} durationInFrames={n * T_PUNTO}>
+        <Sequence from={TG} durationInFrames={n * TP}>
           {g.puntos.map((p, i) => (
             <Sequence
               key={i}
-              from={i * T_PUNTO}
-              durationInFrames={(n - i) * T_PUNTO}
+              from={i * TP}
+              durationInFrames={(n - i) * TP}
               layout="none"
             >
-              <P.Punto g={g} p={p} i={i} dur={(n - i) * T_PUNTO} />
+              <P.Punto g={g} p={p} i={i} dur={(n - i) * TP} />
             </Sequence>
           ))}
         </Sequence>
@@ -162,15 +204,15 @@ export const Motor: React.FC<{ g: Guion; plantilla: Plantilla }> = ({
         g.puntos.map((p, i) => (
           <Sequence
             key={i}
-            from={T_GANCHO + i * T_PUNTO}
-            durationInFrames={T_PUNTO}
+            from={TG + i * TP}
+            durationInFrames={TP}
           >
-            <P.Punto g={g} p={p} i={i} dur={T_PUNTO} />
+            <P.Punto g={g} p={p} i={i} dur={TP} />
           </Sequence>
         ))
       )}
       <Sequence from={inicioCierre}>
-        <P.Cierre g={g} dur={T_CIERRE} />
+        <P.Cierre g={g} dur={TC} />
       </Sequence>
       {g.nieve && <Nieve />}
       {P.Encima && <P.Encima g={g} />}

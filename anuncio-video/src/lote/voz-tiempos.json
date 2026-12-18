@@ -1,0 +1,302 @@
+{
+ "app01-stickers-ya-casi": {
+  "g": 72,
+  "p": 90,
+  "c": 126
+ },
+ "app02-stickers-adivina": {
+  "g": 72,
+  "p": 90,
+  "c": 126
+ },
+ "app03-neon-llega": {
+  "g": 72,
+  "p": 54,
+  "c": 126
+ },
+ "app04-neon-subiendo": {
+  "g": 72,
+  "p": 54,
+  "c": 126
+ },
+ "app05-comic-sin-salir": {
+  "g": 72,
+  "p": 72,
+  "c": 126
+ },
+ "app06-ritmo-se-viene": {
+  "g": 72,
+  "p": 54,
+  "c": 126
+ },
+ "app07-ritmo-ojo": {
+  "g": 72,
+  "p": 72,
+  "c": 126
+ },
+ "app08-chat-mama": {
+  "g": 108,
+  "p": 108,
+  "c": 126
+ },
+ "app09-chat-amiga": {
+  "g": 90,
+  "p": 90,
+  "c": 126
+ },
+ "app10-pizarron-tarea": {
+  "g": 72,
+  "p": 54,
+  "c": 126
+ },
+ "app11-cuaderno-lista": {
+  "g": 72,
+  "p": 90,
+  "c": 126
+ },
+ "app12-cuaderno-pendientes": {
+  "g": 72,
+  "p": 54,
+  "c": 126
+ },
+ "app13-joyeria-coleccion": {
+  "g": 90,
+  "p": 54,
+  "c": 126
+ },
+ "app14-top-razones": {
+  "g": 72,
+  "p": 72,
+  "c": 126
+ },
+ "app15-mapa-desde-casa": {
+  "g": 72,
+  "p": 90,
+  "c": 126
+ },
+ "app16-pixel-nivel": {
+  "g": 72,
+  "p": 54,
+  "c": 126
+ },
+ "app17-pixel-cargando": {
+  "g": 72,
+  "p": 54,
+  "c": 126
+ },
+ "app18-noticiero-ultima-hora": {
+  "g": 90,
+  "p": 90,
+  "c": 126
+ },
+ "app19-noticiero-confirmado": {
+  "g": 108,
+  "p": 90,
+  "c": 126
+ },
+ "app20-noticiero-reportaje": {
+  "g": 72,
+  "p": 108,
+  "c": 126
+ },
+ "tienda01-stickers-regalitos": {
+  "g": 72,
+  "p": 54,
+  "c": 126
+ },
+ "tienda02-stickers-kawaii": {
+  "g": 72,
+  "p": 54,
+  "c": 126
+ },
+ "tienda03-neon-noche": {
+  "g": 72,
+  "p": 72,
+  "c": 126
+ },
+ "tienda04-comic-regreso": {
+  "g": 72,
+  "p": 72,
+  "c": 126
+ },
+ "tienda05-comic-cumple": {
+  "g": 90,
+  "p": 54,
+  "c": 126
+ },
+ "tienda06-ritmo-todo": {
+  "g": 90,
+  "p": 54,
+  "c": 126
+ },
+ "tienda07-ritmo-colores": {
+  "g": 72,
+  "p": 54,
+  "c": 126
+ },
+ "tienda08-chat-intercambio": {
+  "g": 108,
+  "p": 108,
+  "c": 126
+ },
+ "tienda09-pizarron-utiles": {
+  "g": 72,
+  "p": 54,
+  "c": 126
+ },
+ "tienda10-pizarron-manualidades": {
+  "g": 72,
+  "p": 54,
+  "c": 126
+ },
+ "tienda11-cuaderno-favoritos": {
+  "g": 72,
+  "p": 54,
+  "c": 126
+ },
+ "tienda12-cuaderno-navidad": {
+  "g": 72,
+  "p": 54,
+  "c": 126
+ },
+ "tienda13-joyeria-aretes": {
+  "g": 72,
+  "p": 54,
+  "c": 126
+ },
+ "tienda14-joyeria-regalo": {
+  "g": 90,
+  "p": 54,
+  "c": 126
+ },
+ "tienda15-joyeria-navidad": {
+  "g": 72,
+  "p": 54,
+  "c": 126
+ },
+ "tienda16-top-regalos": {
+  "g": 72,
+  "p": 54,
+  "c": 126
+ },
+ "tienda17-top-escuela": {
+  "g": 72,
+  "p": 54,
+  "c": 126
+ },
+ "tienda18-mapa-aqui": {
+  "g": 72,
+  "p": 72,
+  "c": 126
+ },
+ "tienda19-pixel-objetos": {
+  "g": 72,
+  "p": 72,
+  "c": 126
+ },
+ "tienda20-noticiero-navidad": {
+  "g": 72,
+  "p": 72,
+  "c": 126
+ },
+ "visita01-stickers-vecino": {
+  "g": 72,
+  "p": 90,
+  "c": 126
+ },
+ "visita02-neon-noche": {
+  "g": 72,
+  "p": 54,
+  "c": 126
+ },
+ "visita03-neon-abierto": {
+  "g": 72,
+  "p": 126,
+  "c": 126
+ },
+ "visita04-comic-mochila": {
+  "g": 90,
+  "p": 72,
+  "c": 126
+ },
+ "visita05-comic-aventura": {
+  "g": 72,
+  "p": 90,
+  "c": 126
+ },
+ "visita06-ritmo-ven": {
+  "g": 72,
+  "p": 90,
+  "c": 126
+ },
+ "visita07-chat-abierto": {
+  "g": 126,
+  "p": 144,
+  "c": 126
+ },
+ "visita08-chat-domingo": {
+  "g": 108,
+  "p": 144,
+  "c": 126
+ },
+ "visita09-pizarron-horario": {
+  "g": 72,
+  "p": 126,
+  "c": 126
+ },
+ "visita10-pizarron-leccion": {
+  "g": 90,
+  "p": 90,
+  "c": 126
+ },
+ "visita11-cuaderno-plan": {
+  "g": 72,
+  "p": 72,
+  "c": 126
+ },
+ "visita12-joyeria-pasa": {
+  "g": 72,
+  "p": 54,
+  "c": 126
+ },
+ "visita13-top-razones": {
+  "g": 72,
+  "p": 90,
+  "c": 126
+ },
+ "visita14-top-errores": {
+  "g": 108,
+  "p": 72,
+  "c": 126
+ },
+ "visita15-mapa-como-llegar": {
+  "g": 72,
+  "p": 90,
+  "c": 126
+ },
+ "visita16-mapa-cerca": {
+  "g": 72,
+  "p": 90,
+  "c": 126
+ },
+ "visita17-mapa-whatsapp": {
+  "g": 72,
+  "p": 72,
+  "c": 198
+ },
+ "visita18-pixel-mision": {
+  "g": 72,
+  "p": 90,
+  "c": 126
+ },
+ "visita19-pixel-horario": {
+  "g": 72,
+  "p": 126,
+  "c": 126
+ },
+ "visita20-noticiero-vecinos": {
+  "g": 90,
+  "p": 126,
+  "c": 126
+ }
+}

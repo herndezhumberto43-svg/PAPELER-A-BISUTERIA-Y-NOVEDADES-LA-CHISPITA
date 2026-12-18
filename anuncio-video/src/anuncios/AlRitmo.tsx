@@ -11,6 +11,8 @@ import {
   LogoCard,
   Pastilla,
   Pista,
+  Locucion,
+  hablando,
   Props,
   Sticker,
   TURQUESA,
@@ -280,10 +282,13 @@ const EFECTOS: Efecto[] = [
   [CIERRE + 44, "pop", 0.6],
 ];
 
-export const AlRitmo: React.FC<Props> = ({ musica = true }) => (
+export const AlRitmo: React.FC<Props> = ({ musica = true, voz = false }) => (
   <AbsoluteFill>
+    {voz && <Locucion ad="AlRitmo" />}
     <Pista
       musica={musica}
+      atenuar={(f) => (voz && hablando("AlRitmo", f) ? 0.4 : 1)}
+      bajarEfectos
       archivo="musica_dembow"
       total={DURACION_RITMO}
       efectos={EFECTOS}

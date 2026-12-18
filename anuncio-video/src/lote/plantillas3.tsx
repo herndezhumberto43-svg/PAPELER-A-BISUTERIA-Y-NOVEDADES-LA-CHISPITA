@@ -26,8 +26,9 @@ import {
   infoCierre,
   lineas,
   Plantilla,
-  T_GANCHO,
-  T_PUNTO,
+  tC,
+  tG,
+  tP,
 } from "./motor";
 
 const { fontFamily: ANTON } = loadAnton("normal", {
@@ -73,12 +74,12 @@ export const Top: Plantilla = {
       </AbsoluteFill>
     );
   },
-  Gancho: ({ g }) => {
+  Gancho: ({ g, dur }) => {
     const frame = useCurrentFrame();
     const p = topPal(g.variante);
     const a = useResorte(0, 8, 180);
     const b = useResorte(12, 11);
-    const fuera = interpolate(frame, [64, 72], [1, 0], clamp);
+    const fuera = interpolate(frame, [dur - 8, dur], [1, 0], clamp);
     return (
       <AbsoluteFill
         style={{
@@ -128,10 +129,10 @@ export const Top: Plantilla = {
   Encima: ({ g }) => {
     const frame = useCurrentFrame();
     const p = topPal(g.variante);
-    const fin = T_GANCHO + g.puntos.length * T_PUNTO;
+    const fin = tG(g) + g.puntos.length * tP(g);
     const o = interpolate(
       frame,
-      [T_GANCHO, T_GANCHO + 8, fin - 6, fin],
+      [tG(g), tG(g) + 8, fin - 6, fin],
       [0, 1, 1, 0],
       clamp,
     );
@@ -330,7 +331,7 @@ export const Mapa: Plantilla = {
     const zoom = interpolate(frame, [0, total], [1, 1.18], clamp);
     const ruta = interpolate(
       frame,
-      [T_GANCHO - 20, T_GANCHO + g.puntos.length * T_PUNTO],
+      [tG(g) - 20, tG(g) + g.puntos.length * tP(g)],
       [1, 0],
       clamp,
     );
@@ -467,10 +468,10 @@ export const Mapa: Plantilla = {
       </div>
     );
   },
-  Gancho: ({ g }) => {
+  Gancho: ({ g, dur }) => {
     const frame = useCurrentFrame();
     const a = useResorte(14, 11, 150);
-    const fuera = interpolate(frame, [64, 72], [1, 0], clamp);
+    const fuera = interpolate(frame, [dur - 8, dur], [1, 0], clamp);
     return (
       <div
         style={{
@@ -520,10 +521,10 @@ export const Mapa: Plantilla = {
       </div>
     );
   },
-  Punto: ({ p, i }) => {
+  Punto: ({ p, i, dur }) => {
     const frame = useCurrentFrame();
     const a = useResorte(0, 12, 160);
-    const fuera = interpolate(frame, [46, 54], [1, 0], clamp);
+    const fuera = interpolate(frame, [dur - 8, dur], [1, 0], clamp);
     return (
       <div
         style={{
@@ -731,7 +732,7 @@ export const Pixel: Plantilla = {
       0,
       Math.min(
         g.puntos.length,
-        Math.floor((frame - T_GANCHO + T_PUNTO - 12) / T_PUNTO),
+        Math.floor((frame - tG(g) + tP(g) - 12) / tP(g)),
       ),
     );
     return (
@@ -755,9 +756,9 @@ export const Pixel: Plantilla = {
       </div>
     );
   },
-  Gancho: ({ g }) => {
+  Gancho: ({ g, dur }) => {
     const frame = useCurrentFrame();
-    const fuera = interpolate(frame, [64, 72], [1, 0], clamp);
+    const fuera = interpolate(frame, [dur - 8, dur], [1, 0], clamp);
     const parpadea = Math.floor(frame / 8) % 2 === 0;
     return (
       <AbsoluteFill
@@ -793,14 +794,14 @@ export const Pixel: Plantilla = {
       </AbsoluteFill>
     );
   },
-  Punto: ({ p }) => {
+  Punto: ({ p, dur }) => {
     const frame = useCurrentFrame();
     const golpe = interpolate(frame, [4, 8, 12], [0, -40, 0], clamp);
     const sale = interpolate(frame, [8, 20], [0, -330], {
       ...clamp,
       easing: Easing.out(Easing.quad),
     });
-    const fuera = interpolate(frame, [46, 54], [1, 0], clamp);
+    const fuera = interpolate(frame, [dur - 8, dur], [1, 0], clamp);
     return (
       <AbsoluteFill style={{ alignItems: "center", opacity: fuera }}>
         <div style={{ position: "absolute", top: 260, left: 70, right: 70 }}>
@@ -992,7 +993,7 @@ export const Noticiero: Plantilla = {
     const texto =
       "LA CHISPITA • PAPELERÍA • BISUTERÍA • NOVEDADES • C. 134 x 55 y 53, COL. EL PORVENIR • ";
     const total = duracion(g);
-    const o = interpolate(frame, [total - 126, total - 116], [1, 0], clamp);
+    const o = interpolate(frame, [total - tC(g), total - tC(g) + 10], [1, 0], clamp);
     return (
       <>
         <div
@@ -1088,7 +1089,7 @@ export const Noticiero: Plantilla = {
       </>
     );
   },
-  Gancho: ({ g }) => {
+  Gancho: ({ g, dur }) => {
     const frame = useCurrentFrame();
     const barra = interpolate(frame, [0, 10], [0, 1], {
       ...clamp,
@@ -1098,7 +1099,7 @@ export const Noticiero: Plantilla = {
       ...clamp,
       easing: Easing.out(Easing.cubic),
     });
-    const fuera = interpolate(frame, [64, 72], [1, 0], clamp);
+    const fuera = interpolate(frame, [dur - 8, dur], [1, 0], clamp);
     return (
       <AbsoluteFill style={{ opacity: fuera }}>
         {g.emoji && (
@@ -1174,13 +1175,13 @@ export const Noticiero: Plantilla = {
       </AbsoluteFill>
     );
   },
-  Punto: ({ p, i }) => {
+  Punto: ({ p, i, dur }) => {
     const frame = useCurrentFrame();
     const b = interpolate(frame, [0, 10], [0, 1], {
       ...clamp,
       easing: Easing.out(Easing.cubic),
     });
-    const fuera = interpolate(frame, [46, 54], [1, 0], clamp);
+    const fuera = interpolate(frame, [dur - 8, dur], [1, 0], clamp);
     return (
       <AbsoluteFill style={{ opacity: fuera }}>
         <div

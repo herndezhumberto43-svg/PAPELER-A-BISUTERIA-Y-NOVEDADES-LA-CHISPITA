@@ -14,6 +14,8 @@ import {
   FUCSIA_2,
   LogoCard,
   Pista,
+  Locucion,
+  hablando,
   Props,
   TIENDA,
   TURQUESA,
@@ -425,10 +427,13 @@ const EFECTOS: Efecto[] = [
   [440, "ding", 0.4],
 ];
 
-export const CuentaRegresiva: React.FC<Props> = ({ musica = true }) => (
+export const CuentaRegresiva: React.FC<Props> = ({ musica = true, voz = false }) => (
   <AbsoluteFill>
+    {voz && <Locucion ad="CuentaRegresiva" />}
     <Pista
       musica={musica}
+      atenuar={(f) => (voz && hablando("CuentaRegresiva", f) ? 0.4 : 1)}
+      bajarEfectos
       archivo="musica_cuenta"
       total={DURACION_CUENTA}
       efectos={EFECTOS}

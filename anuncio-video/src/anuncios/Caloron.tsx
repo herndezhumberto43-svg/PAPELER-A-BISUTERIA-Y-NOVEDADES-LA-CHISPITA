@@ -14,6 +14,8 @@ import {
   FUCSIA,
   LogoCard,
   Pista,
+  Locucion,
+  hablando,
   Props,
   Telefono,
   TIENDA,
@@ -526,10 +528,13 @@ const EFECTOS: Efecto[] = [
   [366, "cajita", 0.5],
 ];
 
-export const Caloron: React.FC<Props> = ({ musica = true }) => (
+export const Caloron: React.FC<Props> = ({ musica = true, voz = false }) => (
   <AbsoluteFill>
+    {voz && <Locucion ad="Caloron" />}
     <Pista
       musica={musica}
+      atenuar={(f) => (voz && hablando("Caloron", f) ? 0.4 : 1)}
+      bajarEfectos
       archivo="musica_funk"
       total={DURACION_CALOR}
       efectos={EFECTOS}

@@ -17,6 +17,8 @@ import {
   LogoCard,
   Pastilla,
   Pista,
+  Locucion,
+  hablando,
   Props,
   Sticker,
   Telefono,
@@ -428,11 +430,14 @@ const EFECTOS: Efecto[] = [
   [ABRE + 296, "pop", 0.6],
 ];
 
-export const CajaSorpresa: React.FC<Props> = ({ musica = true }) => {
+export const CajaSorpresa: React.FC<Props> = ({ musica = true, voz = false }) => {
   return (
     <AbsoluteFill>
+      {voz && <Locucion ad="CajaSorpresa" />}
       <Pista
         musica={musica}
+        atenuar={(f) => (voz && hablando("CajaSorpresa", f) ? 0.4 : 1)}
+        bajarEfectos
         archivo="musica_caja"
         total={DURACION_CAJA}
         efectos={EFECTOS}

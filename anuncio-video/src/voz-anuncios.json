@@ -1,0 +1,180 @@
+{
+ "AnuncioChispita": {
+  "total": 690,
+  "lineas": [
+   [
+    10,
+    "¡Tenemos una noticia!"
+   ],
+   [
+    112,
+    "Muy pronto llega nuestra tienda en línea."
+   ],
+   [
+    212,
+    "Busca, arma tu carrito, y pide por WhatsApp."
+   ],
+   [
+    326,
+    "Recoge en tienda, o a domicilio."
+   ],
+   [
+    412,
+    "¡La app ya está lista! Estamos subiendo los productos."
+   ],
+   [
+    548,
+    "¡Espérala muy pronto! Síguenos para enterarte del lanzamiento."
+   ]
+  ]
+ },
+ "CuentaRegresiva": {
+  "total": 540,
+  "lineas": [
+   [
+    8,
+    "Algo está por pasar... en La Chispita."
+   ],
+   [
+    92,
+    "Tres."
+   ],
+   [
+    122,
+    "Dos."
+   ],
+   [
+    152,
+    "Uno."
+   ],
+   [
+    186,
+    "¡La app ya está lista!"
+   ],
+   [
+    258,
+    "Papelería, bisutería y novedades... desde tu celular."
+   ],
+   [
+    396,
+    "Muy pronto. ¡Síguenos para enterarte!"
+   ]
+  ]
+ },
+ "ChatPov": {
+  "total": 540,
+  "lineas": [
+   [
+    6,
+    "Son las once de la noche, y mañana entregas tu maqueta."
+   ],
+   [
+    150,
+    "Pero La Chispita te tiene una noticia..."
+   ],
+   [
+    258,
+    "Muy pronto vas a poder pedir desde tu celular."
+   ],
+   [
+    336,
+    "Buscas, armas tu carrito, y tu pedido nos llega por WhatsApp."
+   ],
+   [
+    468,
+    "¡Muy pronto! ¡Síguenos!"
+   ]
+  ]
+ },
+ "CajaSorpresa": {
+  "total": 480,
+  "lineas": [
+   [
+    6,
+    "¿Qué crees que hay en esta caja?"
+   ],
+   [
+    62,
+    "Pista: lo usas desde tu celular."
+   ],
+   [
+    132,
+    "¡Nuestra tienda en línea! Todo La Chispita en tu celular."
+   ],
+   [
+    250,
+    "Papelería, bisutería y novedades."
+   ],
+   [
+    388,
+    "¡Muy pronto! Síguenos para enterarte."
+   ]
+  ]
+ },
+ "Caloron": {
+  "total": 540,
+  "lineas": [
+   [
+    4,
+    "¿Sales con este calorón?"
+   ],
+   [
+    64,
+    "De tienda en tienda... ¡sudando la gota gorda!"
+   ],
+   [
+    152,
+    "¡Alto!"
+   ],
+   [
+    186,
+    "Pídelo desde casa,"
+   ],
+   [
+    226,
+    "arma tu carrito,"
+   ],
+   [
+    262,
+    "pide por WhatsApp,"
+   ],
+   [
+    300,
+    "y recoge en tienda, o te lo llevamos."
+   ],
+   [
+    378,
+    "Nuestra tienda en línea... ¡muy pronto!"
+   ]
+  ]
+ },
+ "AlRitmo": {
+  "total": 600,
+  "lineas": [
+   [
+    0,
+    "¡Oye, tú! Sí, tú."
+   ],
+   [
+    74,
+    "¿Te gusta la papelería? ¿La bisutería? ¿Las novedades?"
+   ],
+   [
+    182,
+    "Pues La Chispita se va a tu celular."
+   ],
+   [
+    326,
+    "Busca, arma tu carrito, y pide por WhatsApp."
+   ],
+   [
+    434,
+    "¡Muy pronto!"
+   ],
+   [
+    472,
+    "La app ya está lista. Estamos subiendo los productos. ¡Síguenos!"
+   ]
+  ]
+ }
+}

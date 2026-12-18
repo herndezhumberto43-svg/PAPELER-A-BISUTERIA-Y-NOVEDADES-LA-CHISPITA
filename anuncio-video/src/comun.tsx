@@ -40,7 +40,9 @@ export const { fontFamily: BLOQUE } = loadBungee("normal", {
   subsets: ["latin", "latin-ext"],
 });
 
-export type Props = { musica?: boolean };
+export { Locucion, hablando } from "./voz";
+
+export type Props = { musica?: boolean; voz?: boolean };
 
 /** [cuadro, archivo, volumen] */
 export type Efecto = [number, string, number];
@@ -56,7 +58,9 @@ export const Pista: React.FC<{
   loop?: boolean;
   /** Multiplicador por cuadro (p. ej. bajar la música cuando hay voz). */
   atenuar?: (f: number) => number;
-}> = ({ musica, archivo, total, volumen = 0.45, efectos, loop, atenuar }) => {
+  /** Bajar también los efectos cuando `atenuar` < 1 (p. ej. bajo la voz). */
+  bajarEfectos?: boolean;
+}> = ({ musica, archivo, total, volumen = 0.45, efectos, loop, atenuar, bajarEfectos }) => {
   const { fps } = useVideoConfig();
   return (
     <>
@@ -85,7 +89,10 @@ export const Pista: React.FC<{
           durationInFrames={3 * fps}
           layout="none"
         >
-          <Audio src={staticFile(`sonidos/${nombre}.wav`)} volume={vol} />
+          <Audio
+            src={staticFile(`sonidos/${nombre}.wav`)}
+            volume={bajarEfectos && atenuar && atenuar(desde) < 1 ? vol * 0.7 : vol}
+          />
         </Sequence>
       ))}
     </>
@@ -103,3 +110,4 @@ export const clamp = {
   extrapolateLeft: "clamp",
   extrapolateRight: "clamp",
 } as const;
+

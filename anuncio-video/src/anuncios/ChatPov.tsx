@@ -17,6 +17,8 @@ import {
   FUCSIA_2,
   LogoCard,
   Pista,
+  Locucion,
+  hablando,
   Props,
   Sticker,
   TITLE,
@@ -362,10 +364,13 @@ const EFECTOS: Efecto[] = [
   [492, "pop", 0.5],
 ];
 
-export const ChatPov: React.FC<Props> = ({ musica = true }) => (
+export const ChatPov: React.FC<Props> = ({ musica = true, voz = false }) => (
   <AbsoluteFill>
+    {voz && <Locucion ad="ChatPov" />}
     <Pista
       musica={musica}
+      atenuar={(f) => (voz && hablando("ChatPov", f) ? 0.4 : 1)}
+      bajarEfectos
       archivo="musica_lofi"
       total={DURACION_CHAT}
       efectos={EFECTOS}

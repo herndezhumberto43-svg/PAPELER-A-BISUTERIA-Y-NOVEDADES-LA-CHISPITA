@@ -1,4 +1,5 @@
 import React from "react";
+import { Locucion, hablando } from "./voz";
 import {
   AbsoluteFill,
   Audio,
@@ -1015,7 +1016,8 @@ const EFECTOS: [number, string, number][] = [
   [E5 + 52, "pop", 0.55],
 ];
 
-const Sonido: React.FC<{ musica: boolean }> = ({ musica }) => {
+const Sonido: React.FC<{ musica: boolean; voz: boolean }> = ({ musica, voz }) => {
+  const bajo = (f: number) => voz && hablando("AnuncioChispita", f);
   const { fps } = useVideoConfig();
   return (
     <>
@@ -1023,6 +1025,7 @@ const Sonido: React.FC<{ musica: boolean }> = ({ musica }) => {
         <Audio
           src={staticFile("sonidos/musica.wav")}
           volume={(f) =>
+            (bajo(f) ? 0.4 : 1) *
             interpolate(f, [0, 10, TOTAL - 45, TOTAL], [0, 0.42, 0.42, 0], {
               extrapolateLeft: "clamp",
               extrapolateRight: "clamp",
@@ -1037,7 +1040,10 @@ const Sonido: React.FC<{ musica: boolean }> = ({ musica }) => {
           durationInFrames={3 * fps}
           layout="none"
         >
-          <Audio src={staticFile(`sonidos/${archivo}.wav`)} volume={vol} />
+          <Audio
+            src={staticFile(`sonidos/${archivo}.wav`)}
+            volume={bajo(desde) ? vol * 0.7 : vol}
+          />
         </Sequence>
       ))}
     </>
@@ -1045,10 +1051,14 @@ const Sonido: React.FC<{ musica: boolean }> = ({ musica }) => {
 };
 
 // =====================================================================
-export const Anuncio: React.FC<{ musica?: boolean }> = ({ musica = true }) => {
+export const Anuncio: React.FC<{ musica?: boolean; voz?: boolean }> = ({
+  musica = true,
+  voz = false,
+}) => {
   return (
     <AbsoluteFill>
-      <Sonido musica={musica} />
+      <Sonido musica={musica} voz={voz} />
+      {voz && <Locucion ad="AnuncioChispita" />}
       <Fondo />
       <Sequence durationInFrames={S1}>
         <Escena1 />

@@ -30,8 +30,9 @@ import {
   infoCierre,
   lineas,
   Plantilla,
-  T_GANCHO,
-  T_PUNTO,
+  tC,
+  tG,
+  tP,
 } from "./motor";
 
 const { fontFamily: MANO } = loadCaveat("normal", {
@@ -117,10 +118,10 @@ export const Chat: Plantilla = {
       "linear-gradient(170deg, #B9F5D8 0%, #E3FFF1 55%, #FFE3F0 100%)",
     ];
     const visibles = g.puntos
-      .map((p, i) => ({ p, f: T_GANCHO + i * T_PUNTO + APARECE }))
+      .map((p, i) => ({ p, f: tG(g) + i * tP(g) + APARECE }))
       .filter((m) => frame >= m.f);
     const escribiendo = g.puntos.some((p, i) => {
-      const a = T_GANCHO + i * T_PUNTO;
+      const a = tG(g) + i * tP(g);
       return p.de !== "cliente" && frame >= a && frame < a + APARECE;
     });
     return (
@@ -251,7 +252,7 @@ export const Chat: Plantilla = {
     const sube = interpolate(frame, [26, 42], [0, 1], clamp);
     const top = interpolate(sube, [0, 1], [620, 80]);
     const esc = interpolate(sube, [0, 1], [1.02, 0.84]);
-    const fuera = interpolate(frame, [total - 126, total - 118], [1, 0], clamp);
+    const fuera = interpolate(frame, [total - tC(g), total - tC(g) + 8], [1, 0], clamp);
     return (
       <div
         style={{
@@ -455,9 +456,9 @@ export const Pizarron: Plantilla = {
       </AbsoluteFill>
     );
   },
-  Gancho: ({ g }) => {
+  Gancho: ({ g, dur }) => {
     const frame = useCurrentFrame();
-    const fuera = interpolate(frame, [62, 72], [1, 0], clamp);
+    const fuera = interpolate(frame, [dur - 10, dur], [1, 0], clamp);
     return (
       <AbsoluteFill
         style={{
@@ -704,14 +705,14 @@ export const Cuaderno: Plantilla = {
       ))}
     </AbsoluteFill>
   ),
-  Gancho: ({ g }) => {
+  Gancho: ({ g, dur }) => {
     const frame = useCurrentFrame();
     const marca = interpolate(frame, [18, 34], [0, 100], {
       ...clamp,
       easing: Easing.out(Easing.quad),
     });
     const a = useResorte(0, 12, 130);
-    const fuera = interpolate(frame, [62, 72], [1, 0], clamp);
+    const fuera = interpolate(frame, [dur - 10, dur], [1, 0], clamp);
     return (
       <AbsoluteFill
         style={{
@@ -1025,9 +1026,9 @@ export const Joyeria: Plantilla = {
     </AbsoluteFill>
   ),
   Encima: () => <Marco />,
-  Gancho: ({ g }) => {
+  Gancho: ({ g, dur }) => {
     const frame = useCurrentFrame();
-    const fuera = interpolate(frame, [60, 72], [1, 0], clamp);
+    const fuera = interpolate(frame, [dur - 12, dur], [1, 0], clamp);
     const claro = (g.variante ?? 0) % 3 === 2;
     return (
       <AbsoluteFill
@@ -1070,9 +1071,9 @@ export const Joyeria: Plantilla = {
       </AbsoluteFill>
     );
   },
-  Punto: ({ g, p }) => {
+  Punto: ({ g, p, dur }) => {
     const frame = useCurrentFrame();
-    const fuera = interpolate(frame, [44, 54], [1, 0], clamp);
+    const fuera = interpolate(frame, [dur - 10, dur], [1, 0], clamp);
     const claro = (g.variante ?? 0) % 3 === 2;
     return (
       <AbsoluteFill
