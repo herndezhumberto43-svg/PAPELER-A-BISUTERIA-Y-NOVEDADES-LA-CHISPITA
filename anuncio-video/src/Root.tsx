@@ -6,6 +6,7 @@ import { CajaSorpresa, DURACION_CAJA } from "./anuncios/CajaSorpresa";
 import { Caloron, DURACION_CALOR } from "./anuncios/Caloron";
 import { AlRitmo, DURACION_RITMO } from "./anuncios/AlRitmo";
 import { LoteComposiciones } from "./lote";
+import { Recorrido, DURACION_RECORRIDO } from "./anuncios/Recorrido";
 
 const comun = {
   fps: 30,
@@ -46,6 +47,12 @@ export const RemotionRoot: React.FC = () => {
         id="AlRitmo"
         component={AlRitmo}
         durationInFrames={DURACION_RITMO}
+        {...comun}
+      />
+      <Composition
+        id="Recorrido"
+        component={Recorrido}
+        durationInFrames={DURACION_RECORRIDO}
         {...comun}
       />
       <LoteComposiciones />
