@@ -171,6 +171,7 @@
     }
   }
   $('#recShuffle').onclick = loadHome;
+  $('#homeCats').addEventListener('click', (e) => { const b = e.target.closest('[data-cat]'); if (b) { setCat(b.dataset.cat); scrollTo({ top: 0, behavior: 'smooth' }); } });
   $('#btnAll').onclick = () => { setCat('todos'); scrollTo({ top: 0, behavior: 'smooth' }); };
   addEventListener('resize', debounce(() => { if (enInicio() && columnasInicio() !== homeCols) loadHome(); }, 400));
 

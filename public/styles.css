@@ -345,7 +345,7 @@ details summary { cursor: pointer; color: var(--fucsia-2); margin-top: 10px; fon
 @media (prefers-reduced-motion: reduce) { .scan-frame::after { animation: none; } }
 
 /* ===== Inicio ===== */
-body:not(.home) #ads, body:not(.home) #showcase, body:not(.home) .home-sec, body:not(.home) #homeAll { display: none !important; }
+body:not(.home) #ads, body:not(.home) #homeCats, body:not(.home) #showcase, body:not(.home) .home-sec, body:not(.home) #homeAll { display: none !important; }
 .home #catalogo { display: none; }
 .ads-wrap { margin-top: 16px; }
 .ads-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; border-radius: 20px; scrollbar-width: none; overscroll-behavior-x: contain; }
@@ -385,3 +385,15 @@ body:not(.home) #ads, body:not(.home) #showcase, body:not(.home) .home-sec, body
   .ad p { font-size: 1.05rem; }
 }
 @media (prefers-reduced-motion: reduce) { .ad-emoji, .sp { animation: none; } }
+
+/* Accesos rápidos del Inicio */
+.home-cats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 18px; }
+.hc { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 2px; border: 0; background: none; color: var(--text); font: inherit; font-size: .76rem; font-weight: 700; cursor: pointer; }
+.hc span { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; font-size: 1.7rem; background: var(--surface-2); border: 1px solid var(--border); transition: transform .15s, border-color .15s; }
+.hc:hover span, .hc:focus-visible span { transform: translateY(-2px); border-color: var(--border-strong); }
+.hc-hot span { background: var(--fucsia-soft); border-color: var(--border-strong); }
+@media (min-width: 760px) { .home-cats { max-width: 640px; margin-inline: auto; } .hc { font-size: .9rem; } .hc span { width: 72px; height: 72px; font-size: 2.2rem; } }
+/* El texto de ayuda del carrusel estorba en celular */
+@media (max-width: 599px) { .showcase-head p { display: none; } }
+/* Inter cambia la "x" entre números por "×" (p. ej. en la dirección "134 x 55"); se desactiva */
+body { font-feature-settings: "calt" 0; }
