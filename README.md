@@ -77,6 +77,14 @@ con todo el catálogo (código, nombre, categoría, precio, precio con descuento
 enlace de la foto y fechas). Abre en Excel, Numbers o Google Sheets y sirve de respaldo o para pasar los productos
 a otro sistema. Solo funciona con sesión de administrador (`GET /api/admin/export`) y queda en la bitácora.
 
+## Textos legales
+
+Términos y condiciones, Cambios y devoluciones, Aviso de privacidad (LFPDPPP) y Cookies están en `public/index.html`
+(plantillas `legal-*`), con fecha de última actualización. El carrito pide aceptar con una casilla antes de enviar;
+la aceptación se recuerda por versión (`LEGAL_VER` en `public/app.js`): si cambias los textos de forma importante,
+cambia esa fecha y se volverá a pedir. No hay cookies opcionales ni rastreo, por eso no hay banner de cookies.
+Recomendación: que un abogado o PROFECO revise los textos.
+
 ## Seguridad
 Lo que ya hace la app:
 - **Nadie puede editar sin PIN.** Cada cambio se valida en el servidor; los botones ocultos no bastan para modificar nada.

@@ -10,6 +10,8 @@
   const CAT = { inicio: 'Inicio', todos: 'Todos los productos', papeleria: 'Papelería', bisuteria: 'Bisutería', novedades: 'Novedades', jugueteria: 'Juguetería', ofertas: '🔥 Ofertas' };
   // K_ADMIN solo es una marca ("1"); la sesión real vive en una cookie HttpOnly que el JS no puede leer.
   const K_CART = 'chispita_carrito', K_CLIENT = 'chispita_cliente', K_ADMIN = 'chispita_admin';
+  // Cambia LEGAL_VER cuando cambien términos o aviso de forma importante: se pide aceptar de nuevo.
+  const LEGAL_VER = '2026-12-19';
 
   const state = { q: '', cat: 'inicio', page: 0, pages: 1, loading: false, req: 0, known: new Map(), admin: false };
   const isAdmin = () => state.admin;
@@ -443,6 +445,7 @@
       const c = JSON.parse(localStorage.getItem(K_CLIENT)) || {};
       ['nombre', 'telefono', 'direccion'].forEach((k) => { if (c[k] && !form[k].value) form[k].value = c[k]; });
       if (c.entrega && !(c.entrega === 'domicilio' && domLocked())) form.entrega.value = c.entrega;
+      form.acepto.checked = c.legal === LEGAL_VER;
     } catch { /* nada */ }
     setDelivery();
     updateDeliveryLock();
@@ -450,6 +453,7 @@
   $('#forgetData').onclick = () => {
     localStorage.removeItem(K_CLIENT);
     ['nombre', 'telefono', 'direccion', 'nota'].forEach((k) => (form[k].value = ''));
+    form.acepto.checked = false;
     toast('Listo, olvidamos tus datos de entrega.');
   };
 
@@ -465,8 +469,9 @@
     if (d.telefono.replace(/\D/g, '').length < 10) { form.telefono.focus(); return (err.textContent = 'Escribe un teléfono de 10 dígitos.'); }
     if (d.entrega === 'domicilio' && t.total < MIN_DOM) { showDomHint(); return (err.textContent = `La entrega a domicilio es desde ${money(MIN_DOM)}.`); }
     if (d.entrega === 'domicilio' && d.direccion.length < 8) { form.direccion.focus(); return (err.textContent = 'Escribe tu dirección completa para la entrega.'); }
+    if (!form.acepto.checked) { form.acepto.focus(); return (err.textContent = 'Para enviar tu pedido, marca la casilla de aceptación.'); }
 
-    localStorage.setItem(K_CLIENT, JSON.stringify({ nombre: d.nombre, telefono: d.telefono, direccion: d.direccion, entrega: d.entrega }));
+    localStorage.setItem(K_CLIENT, JSON.stringify({ nombre: d.nombre, telefono: d.telefono, direccion: d.direccion, entrega: d.entrega, legal: LEGAL_VER }));
     const lines = t.ok.map((i) => {
       const extra = i.precio_final < i.precio ? ` (antes ${money(i.precio)})` : '';
       return `• ${i.qty} x ${i.nombre} [${i.codigo}]\n   ${money(i.precio_final)} c/u${extra} = *${money(i.precio_final * i.qty)}*`;
@@ -494,8 +499,19 @@
     if (e.target.tagName === 'DIALOG') e.target.close(); // clic en el fondo
     const l = e.target.closest('[data-legal]');
     if (l) {
+      e.preventDefault();   // la casilla de aceptación no se marca al abrir un enlace
       $('#legalBody').replaceChildren($('#legal-' + l.dataset.legal).content.cloneNode(true));
-      $('#legalModal').showModal();
+      const m = $('#legalModal');
+      if (!m.open) m.showModal();
+      $('#legalBody').scrollTop = 0; m.scrollTop = 0;
+    }
+    if (e.target.closest('#btnBorrarLocal')) {
+      if (!confirm('¿Borrar tu carrito y tus datos de entrega guardados en este dispositivo?')) return;
+      [K_CART, K_CLIENT, 'chispita_interes'].forEach((k) => localStorage.removeItem(k));
+      cart = []; saveCart(); renderCart();
+      ['nombre', 'telefono', 'direccion', 'nota'].forEach((k) => (form[k].value = ''));
+      form.acepto.checked = false;
+      toast('Listo, borramos tus datos de este dispositivo.');
     }
   });
   $('#btnMenu').onclick = () => { closeAll(); $('#menu').showModal(); };
