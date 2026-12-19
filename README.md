@@ -70,6 +70,13 @@ Para marcas o nombres que no dicen qué son (p. ej. "Maybelline Superstay"), en 
 - **Los clientes también vieron**: lo que más agregan al carrito en los últimos 60 días (mínimo 2 veces). Es anónimo: cada visitante cuenta como máximo una vez por producto al día y de la IP solo se guarda un resumen que cambia cada día. Las tablas se crean solas. Mientras haya menos de 4 productos con datos, la fila no aparece.
 - Las categorías muestran directamente sus productos; "Ver todo el catálogo" muestra todo.
 
+## Descargar todos los productos
+
+En modo administrador, el botón **⬇️ Descargar productos** baja un archivo `productos-la-chispita-AAAA-MM-DD.csv`
+con todo el catálogo (código, nombre, categoría, precio, precio con descuento, disponibilidad, palabras de búsqueda,
+enlace de la foto y fechas). Abre en Excel, Numbers o Google Sheets y sirve de respaldo o para pasar los productos
+a otro sistema. Solo funciona con sesión de administrador (`GET /api/admin/export`) y queda en la bitácora.
+
 ## Seguridad
 Lo que ya hace la app:
 - **Nadie puede editar sin PIN.** Cada cambio se valida en el servidor; los botones ocultos no bastan para modificar nada.

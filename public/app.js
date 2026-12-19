@@ -992,6 +992,27 @@
   });
 
   // ----- Oferta destacada -----
+  // Descargar todos los productos en un archivo que abre en Excel / Numbers / Google Sheets
+  $('#btnExport').onclick = async () => {
+    const btn = $('#btnExport');
+    if (btn.disabled) return;
+    btn.disabled = true; btn.textContent = '⏳ Preparando…';
+    try {
+      const res = await fetch('/api/admin/export', { credentials: 'same-origin' });
+      if (res.status === 401) { setAdmin(false); throw new Error('Tu sesión de administrador expiró. Vuelve a entrar.'); }
+      if (!res.ok) throw new Error('No se pudo descargar. Intenta de nuevo.');
+      const nombre = (res.headers.get('content-disposition') || '').match(/filename="([^"]+)"/)?.[1] || 'productos-la-chispita.csv';
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = nombre; a.hidden = true;
+      document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      toast('✓ Archivo descargado: ' + nombre);
+    } catch (err) { toast(err.message, true); }
+    finally { btn.disabled = false; btn.textContent = '⬇️ Descargar productos'; }
+  };
+
   $('#btnPromo').onclick = async () => {
     const f = $('#promoForm');
     $('.form-error', f).textContent = '';
