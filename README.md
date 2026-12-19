@@ -63,6 +63,13 @@ La clientela no tiene que escribir el nombre exacto: cada palabra cuenta tambié
 
 Para marcas o nombres que no dicen qué son (p. ej. "Maybelline Superstay"), en la ficha del producto hay un campo opcional **Palabras para búsqueda** (p. ej. "labial, maquillaje").
 
+## Pantalla de Inicio
+
+- **Anuncios que giran solos** (cada 5,5 s; se pausan al tocarlos). Se editan en `public/config.js` → `anuncios`. Se agregan solos el de la oferta activa y el de "abierto ahora / a qué hora abrimos" (según `horarioSemana`, hora de Mérida).
+- **Accesos a las secciones**, la ruleta de **Destacados** y **Recomendados para ti**: de 6 a 15 productos al azar según el ancho de la pantalla (3 filas completas).
+- **Los clientes también vieron**: lo que más agregan al carrito en los últimos 60 días (mínimo 2 veces). Es anónimo: cada visitante cuenta como máximo una vez por producto al día y de la IP solo se guarda un resumen que cambia cada día. Las tablas se crean solas. Mientras haya menos de 4 productos con datos, la fila no aparece.
+- Las categorías muestran directamente sus productos; "Ver todo el catálogo" muestra todo.
+
 ## Seguridad
 Lo que ya hace la app:
 - **Nadie puede editar sin PIN.** Cada cambio se valida en el servidor; los botones ocultos no bastan para modificar nada.

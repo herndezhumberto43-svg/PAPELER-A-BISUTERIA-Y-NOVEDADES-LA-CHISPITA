@@ -48,3 +48,18 @@ CREATE TABLE IF NOT EXISTS audit_log (
   detalle TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_audit_ts ON audit_log (ts);
+
+-- "Los clientes también vieron": cuántas veces se agregó cada producto al carrito (anónimo).
+-- (La app también las crea sola si no existen.)
+CREATE TABLE IF NOT EXISTS popularidad (
+  codigo TEXT PRIMARY KEY COLLATE NOCASE,
+  veces  INTEGER NOT NULL DEFAULT 0,
+  ultimo TEXT NOT NULL
+);
+-- Una vez por producto y visitante al día (se guarda un resumen de la IP que cambia cada día, no la IP).
+CREATE TABLE IF NOT EXISTS pop_visitas (
+  visitante TEXT NOT NULL,
+  codigo    TEXT NOT NULL,
+  dia       TEXT NOT NULL,
+  PRIMARY KEY (visitante, codigo)
+);

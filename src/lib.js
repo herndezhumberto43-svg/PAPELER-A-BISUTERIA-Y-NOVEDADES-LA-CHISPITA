@@ -273,3 +273,15 @@ export async function siguienteCodigo(env, categoria) {
   }
   return `${p}-${String(max + 1).padStart(3, '0')}`;
 }
+
+// ---------- "Los clientes también vieron" ----------
+// Las tablas se crean solas la primera vez (no hace falta ejecutar nada en Cloudflare).
+let popularidadLista = false;
+export async function asegurarPopularidad(env) {
+  if (popularidadLista) return;
+  await env.DB.batch([
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS popularidad (codigo TEXT PRIMARY KEY COLLATE NOCASE, veces INTEGER NOT NULL DEFAULT 0, ultimo TEXT NOT NULL)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS pop_visitas (visitante TEXT NOT NULL, codigo TEXT NOT NULL, dia TEXT NOT NULL, PRIMARY KEY (visitante, codigo))'),
+  ]);
+  popularidadLista = true;
+}

@@ -1,7 +1,7 @@
 import { palabrasDe, expandir } from '../../../src/sinonimos.js';
-import { json, error, normalizar, limpiarCodigo, leerPromo, conPrecio, sqlOferta, soloAdmin, validarProducto, leerJSON, auditar, CATEGORIAS } from '../../../src/lib.js';
+import { json, error, normalizar, limpiarCodigo, leerPromo, conPrecio, sqlOferta, soloAdmin, validarProducto, leerJSON, auditar, CATEGORIAS, asegurarPopularidad } from '../../../src/lib.js';
 
-// GET /api/products?q=&cat=todos|papeleria|bisuteria|novedades|jugueteria|ofertas&page=1&limit=24
+// GET /api/products?q=&cat=inicio|populares|todos|papeleria|bisuteria|novedades|jugueteria|ofertas&page=1&limit=24
 // GET /api/products?codes=PAP-001,BIS-002   (para refrescar el carrito)
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
@@ -18,6 +18,21 @@ export async function onRequestGet({ request, env }) {
   const page = Math.min(1000, Math.max(1, parseInt(url.searchParams.get('page')) || 1));
   const cat = url.searchParams.get('cat') || 'todos';
   const q = normalizar(url.searchParams.get('q')).slice(0, 80);
+
+  // Los clientes también vieron: lo que más agregan al carrito (últimos 60 días, mínimo 2 veces).
+  if (cat === 'populares' && !q) {
+    await asegurarPopularidad(env);
+    const { results } = await env.DB.prepare(`SELECT p.* FROM popularidad v JOIN products p ON p.codigo = v.codigo
+        WHERE p.disponible = 1 AND v.veces >= 2 AND v.ultimo >= date('now', '-60 day')
+        ORDER BY v.veces DESC, v.ultimo DESC LIMIT ?`).bind(limit).all();
+    return json({ items: results.map((p) => conPrecio(p, promo)), total: results.length, page: 1, pages: 1, promo });
+  }
+
+  // Inicio: una selección al azar de productos disponibles (cambia en cada visita).
+  if (cat === 'inicio' && !q) {
+    const { results } = await env.DB.prepare('SELECT * FROM products WHERE disponible = 1 ORDER BY RANDOM() LIMIT ?').bind(limit).all();
+    return json({ items: results.map((p) => conPrecio(p, promo)), total: results.length, page: 1, pages: 1, promo });
+  }
 
   const where = [];
   const binds = [];

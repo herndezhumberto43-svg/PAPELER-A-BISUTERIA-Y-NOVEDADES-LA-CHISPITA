@@ -51,7 +51,7 @@
         </button>
       </label>
       <nav class="chips" id="chips" aria-label="Categorías">
-        <button class="chip active" data-cat="todos">Todos</button>
+        <button class="chip active" data-cat="inicio">🏠 Inicio</button>
         <button class="chip" data-cat="papeleria">Papelería</button>
         <button class="chip" data-cat="bisuteria">Bisutería</button>
         <button class="chip" data-cat="novedades">Novedades</button>
@@ -72,17 +72,20 @@
   </div>
 
   <main>
-    <!-- Banner de ofertas (se llena automáticamente) -->
-    <section class="wrap" id="promoWrap" hidden>
-      <div class="promo-banner">
-        <div>
-          <p class="promo-kicker" id="promoKicker">OFERTA ACTIVA</p>
-          <h2 id="promoTitle"></h2>
-          <p id="promoMsg"></p>
-        </div>
-        <button class="btn btn-light" id="promoCta">Ver ofertas</button>
-      </div>
+    <!-- Anuncios (solo en Inicio) -->
+    <section class="wrap ads-wrap" id="ads" aria-roledescription="carrusel" aria-label="Anuncios">
+      <div class="ads-track" id="adsTrack"></div>
+      <div class="ads-dots" id="adsDots" role="tablist" aria-label="Elegir anuncio"></div>
     </section>
+
+    <!-- Accesos rápidos a las secciones (solo en Inicio) -->
+    <nav class="wrap home-cats" id="homeCats" aria-label="Secciones">
+      <button class="hc" data-cat="papeleria"><span>✏️</span>Papelería</button>
+      <button class="hc" data-cat="bisuteria"><span>💎</span>Bisutería</button>
+      <button class="hc" data-cat="novedades"><span>🎁</span>Novedades</button>
+      <button class="hc" data-cat="jugueteria"><span>🧸</span>Juguetería</button>
+      <button class="hc hc-hot" data-cat="ofertas"><span>🔥</span>Ofertas</button>
+    </nav>
 
     <!-- Escaparate giratorio -->
     <section class="showcase" id="showcase" hidden aria-label="Destacados y ofertas">
@@ -94,6 +97,22 @@
         <div class="marquee-track" id="marqueeTrack"></div>
       </div>
     </section>
+
+    <!-- Inicio: recomendados y lo que más miran -->
+    <section class="wrap home-sec" id="homeRec" hidden>
+      <div class="catalog-head">
+        <h2>Recomendados para ti ✨</h2>
+        <button class="linkish small" id="recShuffle">🔀 Ver otros</button>
+      </div>
+      <div class="grid" id="recGrid"></div>
+    </section>
+    <section class="home-sec" id="homeAlso" hidden>
+      <div class="wrap catalog-head"><h2>Los clientes también vieron 👀</h2></div>
+      <div class="hscroll" id="alsoTrack"></div>
+    </section>
+    <div class="wrap home-all" id="homeAll" hidden>
+      <button class="btn btn-block" id="btnAll">Ver todo el catálogo →</button>
+    </div>
 
     <!-- Catálogo -->
     <section class="wrap" id="catalogo" aria-live="polite">
