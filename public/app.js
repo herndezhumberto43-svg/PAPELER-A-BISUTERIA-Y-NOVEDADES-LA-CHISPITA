@@ -152,11 +152,19 @@
     rec.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
     rec.innerHTML = '<div class="skeleton"></div>'.repeat(n);
     try {
-      const { items } = await api(`/api/products?cat=inicio&limit=${Math.min(60, n + 10)}`);
+      const [{ items }, pop] = await Promise.all([
+        api(`/api/products?cat=inicio&limit=${n}`),
+        api('/api/products?cat=populares&limit=30').catch(() => ({ items: [] })),
+      ]);
       if (id !== homeReq) return;
       items.forEach((p) => state.known.set(p.codigo, p));
-      rec.innerHTML = items.slice(0, n).map(cardHTML).join('');
-      const also = items.slice(n);
+      rec.innerHTML = items.map(cardHTML).join('');
+      // Lo que más agregan al carrito, sin repetir lo que ya está en Recomendados.
+      // Si todavía hay pocos datos (menos de 4), la fila no se muestra.
+      const vistos = new Set(items.map((p) => p.codigo));
+      let also = pop.items.filter((p) => !vistos.has(p.codigo)).slice(0, 10);
+      if (also.length < 4) also = [];
+      also.forEach((p) => state.known.set(p.codigo, p));
       $('#alsoTrack').innerHTML = also.map((p) => `<div class="slide" data-codigo="${esc(p.codigo)}">
           <div class="thumb">${thumb(p)}${tags(p)}</div>
           <div class="info"><div class="name">${esc(p.nombre)}</div><div class="prices">${prices(p)}</div>
@@ -319,6 +327,21 @@
     flyToCart(el, p.imagen);
     setTimeout(() => updateBadge(true), 550);
     toast(`✓ Agregado: ${p.nombre}`, false, { label: 'Ver carrito', fn: openCart });
+    registrarInteres(p.codigo);
+  }
+
+  // Cuenta (anónimo) que alguien agregó este producto, para "Los clientes también vieron".
+  // Una vez por producto al día en cada dispositivo; no cuenta lo que hace la administradora.
+  function registrarInteres(codigo) {
+    if (state.admin) return;
+    const K = 'chispita_interes', hoy = new Date().toISOString().slice(0, 10);
+    let reg;
+    try { reg = JSON.parse(localStorage.getItem(K)) || {}; } catch { reg = {}; }
+    if (reg.dia !== hoy) reg = { dia: hoy, c: [] };
+    if (reg.c.includes(codigo)) return;
+    reg.c.push(codigo);
+    localStorage.setItem(K, JSON.stringify(reg));
+    fetch('/api/interes', { method: 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify({ codigo }), keepalive: true }).catch(() => {});
   }
 
   async function refreshCart() {
