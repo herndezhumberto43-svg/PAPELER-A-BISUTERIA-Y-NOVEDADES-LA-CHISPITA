@@ -1,7 +1,7 @@
 import { palabrasDe, expandir } from '../../../src/sinonimos.js';
 import { json, error, normalizar, limpiarCodigo, leerPromo, conPrecio, sqlOferta, soloAdmin, validarProducto, leerJSON, auditar, CATEGORIAS } from '../../../src/lib.js';
 
-// GET /api/products?q=&cat=todos|papeleria|bisuteria|novedades|jugueteria|ofertas&page=1&limit=24
+// GET /api/products?q=&cat=inicio|todos|papeleria|bisuteria|novedades|jugueteria|ofertas&page=1&limit=24
 // GET /api/products?codes=PAP-001,BIS-002   (para refrescar el carrito)
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
@@ -18,6 +18,12 @@ export async function onRequestGet({ request, env }) {
   const page = Math.min(1000, Math.max(1, parseInt(url.searchParams.get('page')) || 1));
   const cat = url.searchParams.get('cat') || 'todos';
   const q = normalizar(url.searchParams.get('q')).slice(0, 80);
+
+  // Inicio: una selección al azar de productos disponibles (cambia en cada visita).
+  if (cat === 'inicio' && !q) {
+    const { results } = await env.DB.prepare('SELECT * FROM products WHERE disponible = 1 ORDER BY RANDOM() LIMIT ?').bind(limit).all();
+    return json({ items: results.map((p) => conPrecio(p, promo)), total: results.length, page: 1, pages: 1, promo });
+  }
 
   const where = [];
   const binds = [];

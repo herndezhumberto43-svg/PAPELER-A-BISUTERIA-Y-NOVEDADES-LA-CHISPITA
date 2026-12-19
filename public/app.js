@@ -7,11 +7,11 @@
   const money = (n) => '$' + Number(n || 0).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
   const EMOJI = { papeleria: '✏️', bisuteria: '💎', novedades: '🎁', jugueteria: '🧸' };
-  const CAT = { todos: 'Todos los productos', papeleria: 'Papelería', bisuteria: 'Bisutería', novedades: 'Novedades', jugueteria: 'Juguetería', ofertas: '🔥 Ofertas' };
+  const CAT = { inicio: 'Inicio', todos: 'Todos los productos', papeleria: 'Papelería', bisuteria: 'Bisutería', novedades: 'Novedades', jugueteria: 'Juguetería', ofertas: '🔥 Ofertas' };
   // K_ADMIN solo es una marca ("1"); la sesión real vive en una cookie HttpOnly que el JS no puede leer.
   const K_CART = 'chispita_carrito', K_CLIENT = 'chispita_cliente', K_ADMIN = 'chispita_admin';
 
-  const state = { q: '', cat: 'todos', page: 0, pages: 1, loading: false, req: 0, known: new Map(), admin: false };
+  const state = { q: '', cat: 'inicio', page: 0, pages: 1, loading: false, req: 0, known: new Map(), admin: false };
   const isAdmin = () => state.admin;
 
   // ---------- API ----------
@@ -79,6 +79,8 @@
 
   // ---------- Catálogo con carga por bloques ----------
   async function loadPage(reset = false) {
+    actualizarVista();
+    if (enInicio()) { if (reset) { state.req++; loadHome(); } return; }
     if (reset) { state.page = 0; state.pages = 1; }
     if (state.loading && !reset) return;
     if (state.page >= state.pages) return;
@@ -132,24 +134,115 @@
   }
   $('#chips').addEventListener('click', (e) => { const c = e.target.closest('.chip'); if (c) setCat(c.dataset.cat); });
 
+  // ---------- Inicio: anuncios, recomendados y "también vieron" ----------
+  const enInicio = () => state.cat === 'inicio' && !state.q;
+  function actualizarVista() { document.body.classList.toggle('home', enInicio()); }
+
+  // 6 a 15 productos según el ancho de la pantalla (3 filas completas, sin saturar).
+  function columnasInicio() {
+    const w = $('#recGrid').clientWidth || Math.min(1200, innerWidth) - 32;
+    return Math.max(2, Math.min(5, Math.floor((w + 14) / (165 + 14))));
+  }
+  let homeReq = 0, homeCols = 0;
+  async function loadHome() {
+    const id = ++homeReq;
+    const cols = columnasInicio(), n = Math.max(6, Math.min(15, cols * 3));
+    homeCols = cols;
+    const rec = $('#recGrid');
+    rec.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+    rec.innerHTML = '<div class="skeleton"></div>'.repeat(n);
+    try {
+      const { items } = await api(`/api/products?cat=inicio&limit=${Math.min(60, n + 10)}`);
+      if (id !== homeReq) return;
+      items.forEach((p) => state.known.set(p.codigo, p));
+      rec.innerHTML = items.slice(0, n).map(cardHTML).join('');
+      const also = items.slice(n);
+      $('#alsoTrack').innerHTML = also.map((p) => `<div class="slide" data-codigo="${esc(p.codigo)}">
+          <div class="thumb">${thumb(p)}${tags(p)}</div>
+          <div class="info"><div class="name">${esc(p.nombre)}</div><div class="prices">${prices(p)}</div>
+          <button class="btn btn-sm add" data-act="add" ${p.disponible ? '' : 'disabled'}>Agregar 🛒</button></div></div>`).join('');
+      $('#homeRec').hidden = !items.length;
+      $('#homeAlso').hidden = !also.length;
+      $('#homeAll').hidden = false;
+    } catch {
+      if (id !== homeReq) return;
+      rec.innerHTML = '<p class="muted">No se pudieron cargar los productos. <button class="linkish" id="homeRetry">Reintentar</button></p>';
+      $('#homeRetry').addEventListener('click', loadHome);
+    }
+  }
+  $('#recShuffle').onclick = loadHome;
+  $('#btnAll').onclick = () => { setCat('todos'); scrollTo({ top: 0, behavior: 'smooth' }); };
+  addEventListener('resize', debounce(() => { if (enInicio() && columnasInicio() !== homeCols) loadHome(); }, 400));
+
+  // ¿Está abierta la tienda ahora? (hora de Mérida)
+  const hora12 = (h) => `${((h + 11) % 12) + 1}:00 ${h < 12 ? 'a.m.' : 'p.m.'}`;
+  function anuncioHorario() {
+    const H = T.horarioSemana;
+    if (!H) return null;
+    const ahora = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Merida' }));
+    const d = ahora.getDay(), h = ahora.getHours() + ahora.getMinutes() / 60;
+    const [abre, cierra] = H[d];
+    if (h >= abre && h < cierra) {
+      return { emoji: '🕐', kicker: 'ABIERTO AHORA', titulo: '¡Te esperamos!', texto: `Hoy abrimos hasta las ${hora12(cierra)}. ${T.direccion}`, boton: 'Cómo llegar', url: T.mapa, tono: 'noche' };
+    }
+    const hoyAntes = h < abre;
+    const sig = hoyAntes ? abre : H[(d + 1) % 7][0];
+    return { emoji: '🌙', kicker: 'AHORITA ESTAMOS CERRADOS', titulo: `Abrimos ${hoyAntes ? 'hoy' : 'mañana'} a las ${hora12(sig)}`, texto: 'Arma tu pedido y envíalo por WhatsApp: te contestamos al abrir.', boton: 'Ver productos', ir: 'todos', tono: 'noche' };
+  }
+
+  let ads = [], adIdx = 0, adTimer = null, adPausa = false, adReanudar = null;
+  function renderAds() {
+    const extra = T.anuncios || [];
+    ads = [state.promoAd, ...extra.slice(0, 2), anuncioHorario(), ...extra.slice(2)].filter(Boolean);
+    $('#adsTrack').innerHTML = ads.map((a, i) => `<article class="ad ad-${esc(a.tono || 'fucsia')}" role="group" aria-roledescription="anuncio" aria-label="${i + 1} de ${ads.length}">
+        <div class="ad-text">
+          ${a.kicker ? `<p class="ad-kicker">${esc(a.kicker)}</p>` : ''}
+          <h3>${esc(a.titulo)}</h3>
+          <p>${esc(a.texto)}</p>
+          ${a.boton ? `<button class="btn btn-light btn-sm" data-ad="${i}">${esc(a.boton)} →</button>` : ''}
+        </div>
+        <div class="ad-art" aria-hidden="true"><span class="ad-emoji">${esc(a.emoji || '✨')}</span><i class="sp s1">✦</i><i class="sp s2">✦</i><i class="sp s3">✧</i></div>
+      </article>`).join('');
+    $('#adsDots').innerHTML = ads.map((_, i) => `<button role="tab" aria-label="Anuncio ${i + 1}" data-dot="${i}"></button>`).join('');
+    irAnuncio(Math.min(adIdx, ads.length - 1), false);
+    clearInterval(adTimer);
+    if (ads.length > 1) adTimer = setInterval(() => { if (!adPausa && enInicio() && !document.hidden) irAnuncio((adIdx + 1) % ads.length); }, 5500);
+  }
+  function marcarPunto(i) { $$('#adsDots button').forEach((b, j) => b.setAttribute('aria-selected', String(j === i))); }
+  function irAnuncio(i, suave = true) {
+    adIdx = i;
+    const track = $('#adsTrack');
+    track.scrollTo({ left: i * track.clientWidth, behavior: suave && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' });
+    marcarPunto(i);
+  }
+  $('#adsTrack').addEventListener('scroll', debounce(() => {
+    const t = $('#adsTrack'), i = Math.round(t.scrollLeft / t.clientWidth);
+    if (i !== adIdx) { adIdx = i; marcarPunto(i); }
+  }, 80));
+  const pausarAds = () => { adPausa = true; clearTimeout(adReanudar); adReanudar = setTimeout(() => (adPausa = false), 6000); };
+  ['pointerdown', 'touchstart', 'mouseenter', 'focusin'].forEach((ev) => $('#ads').addEventListener(ev, pausarAds, { passive: true }));
+  $('#adsDots').addEventListener('click', (e) => { const b = e.target.closest('[data-dot]'); if (b) { pausarAds(); irAnuncio(Number(b.dataset.dot)); } });
+  $('#adsTrack').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ad]');
+    if (!b) return;
+    const a = ads[Number(b.dataset.ad)];
+    if (a.url) window.open(a.url, '_blank', 'noopener');
+    else if (a.buscar) { $('#q').value = a.buscar; onSearch(); scrollTo({ top: 0, behavior: 'smooth' }); }
+    else if (a.ir) { setCat(a.ir); scrollTo({ top: 0, behavior: 'smooth' }); }
+  });
+
   // ---------- Escaparate giratorio + banner de ofertas ----------
   async function loadFeatured() {
     try {
       const { items, promo, ofertas } = await api('/api/featured');
       items.forEach((p) => state.known.set(p.codigo, p));
-      // Banner
-      const wrap = $('#promoWrap');
+      // La oferta activa se muestra como el primer anuncio del Inicio.
       if (promo.activa) {
-        $('#promoKicker').textContent = promo.porcentaje ? `OFERTA ACTIVA · -${promo.porcentaje}%` : 'OFERTA ACTIVA';
-        $('#promoTitle').textContent = promo.titulo;
-        $('#promoMsg').textContent = promo.mensaje;
-        wrap.hidden = false;
+        state.promoAd = { emoji: '🔥', kicker: promo.porcentaje ? `OFERTA ACTIVA · -${promo.porcentaje}%` : 'OFERTA ACTIVA', titulo: promo.titulo || '¡Ofertas!', texto: promo.mensaje || 'Aprovecha antes de que se agoten.', boton: 'Ver ofertas', ir: 'ofertas', tono: 'fucsia' };
       } else if (ofertas > 0) {
-        $('#promoKicker').textContent = 'OFERTAS';
-        $('#promoTitle').textContent = `¡${ofertas} producto${ofertas === 1 ? '' : 's'} con descuento!`;
-        $('#promoMsg').textContent = 'Aprovecha antes de que se agoten.';
-        wrap.hidden = false;
-      } else wrap.hidden = true;
+        state.promoAd = { emoji: '🔥', kicker: 'OFERTAS', titulo: `¡${ofertas} producto${ofertas === 1 ? '' : 's'} con descuento!`, texto: 'Aprovecha antes de que se agoten.', boton: 'Ver ofertas', ir: 'ofertas', tono: 'fucsia' };
+      } else state.promoAd = null;
+      renderAds();
       // Carrusel
       const sc = $('#showcase');
       if (!items.length) { sc.hidden = true; return; }
@@ -162,9 +255,8 @@
       $('#marqueeTrack').innerHTML = list.map((p) => slide(p, false)).join('') + list.map((p) => slide(p, true)).join('');
       $('#marqueeTrack').style.setProperty('--dur', `${list.length * 3.5}s`);
       sc.hidden = false;
-    } catch { /* el escaparate es opcional */ }
+    } catch { renderAds(); /* el escaparate es opcional */ }
   }
-  $('#promoCta').onclick = () => { setCat('ofertas'); $('#catalogo').scrollIntoView({ behavior: 'smooth' }); };
   const mq = $('#marquee');
   let resumeT;
   mq.addEventListener('touchstart', () => { clearTimeout(resumeT); mq.classList.add('paused'); }, { passive: true });
@@ -182,6 +274,8 @@
     if (btn.dataset.act === 'del') deleteProduct(codigo);
   }
   $('#grid').addEventListener('click', onCardClick);
+  $('#recGrid').addEventListener('click', onCardClick);
+  $('#alsoTrack').addEventListener('click', onCardClick);
   $('#marqueeTrack').addEventListener('click', onCardClick);
 
   // ---------- Carrito ----------
