@@ -11,7 +11,7 @@
   // K_ADMIN solo es una marca ("1"); la sesión real vive en una cookie HttpOnly que el JS no puede leer.
   const K_CART = 'chispita_carrito', K_CLIENT = 'chispita_cliente', K_ADMIN = 'chispita_admin';
   // Cambia LEGAL_VER cuando cambien términos o aviso de forma importante: se pide aceptar de nuevo.
-  const LEGAL_VER = '2026-12-19';
+  const LEGAL_VER = '2026-12-20';
 
   const state = { q: '', cat: 'inicio', page: 0, pages: 1, loading: false, req: 0, known: new Map(), admin: false };
   const isAdmin = () => state.admin;

@@ -79,7 +79,7 @@ a otro sistema. Solo funciona con sesión de administrador (`GET /api/admin/expo
 
 ## Textos legales
 
-Términos y condiciones, Cambios y devoluciones, Aviso de privacidad (LFPDPPP) y Cookies están en `public/index.html`
+Términos y condiciones (sin cambios ni devoluciones), Aviso de privacidad (LFPDPPP) y Cookies están en `public/index.html`
 (plantillas `legal-*`), con fecha de última actualización. El carrito pide aceptar con una casilla antes de enviar;
 la aceptación se recuerda por versión (`LEGAL_VER` en `public/app.js`): si cambias los textos de forma importante,
 cambia esa fecha y se volverá a pedir. No hay cookies opcionales ni rastreo, por eso no hay banner de cookies.
