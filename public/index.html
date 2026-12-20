@@ -133,7 +133,6 @@
       <p><b>La Chispita</b> · <span data-t="direccion"></span></p>
       <p class="small muted">
         <button class="linkish" data-legal="terminos">Términos y condiciones</button> ·
-        <button class="linkish" data-legal="devoluciones">Cambios y devoluciones</button> ·
         <button class="linkish" data-legal="privacidad">Aviso de privacidad</button> ·
         <button class="linkish" data-legal="cookies">Cookies y almacenamiento</button>
       </p>
@@ -174,7 +173,6 @@
 
       <nav class="menu-links">
         <button data-legal="terminos">Términos y condiciones</button>
-        <button data-legal="devoluciones">Cambios y devoluciones</button>
         <button data-legal="privacidad">Aviso de privacidad</button>
         <button data-legal="cookies">Cookies y almacenamiento local</button>
       </nav>
@@ -217,7 +215,7 @@
           <p class="small muted" id="deliveryNote">Precios en MXN. El costo de envío a domicilio, si aplica, se confirma por WhatsApp.</p>
         </div>
         <label class="check check-legal"><input type="checkbox" name="acepto" id="aceptoLegal">
-          <span>Acepto los <button type="button" class="linkish" data-legal="terminos">términos</button>, la <button type="button" class="linkish" data-legal="devoluciones">política de cambios</button> y el uso de mis datos para gestionar este pedido, conforme al <button type="button" class="linkish" data-legal="privacidad">aviso de privacidad</button>.</span></label>
+          <span>Acepto los <button type="button" class="linkish" data-legal="terminos">términos</button> y el uso de mis datos para gestionar este pedido, conforme al <button type="button" class="linkish" data-legal="privacidad">aviso de privacidad</button>.</span></label>
         <p class="form-error" id="orderError" role="alert"></p>
         <button class="btn btn-wa btn-block" type="submit">Enviar pedido por WhatsApp</button>
       </form>
@@ -367,7 +365,7 @@
 
   <template id="legal-terminos">
     <h2>Términos y condiciones</h2>
-    <p class="small muted">Última actualización: 19 de diciembre de 2026</p>
+    <p class="small muted">Última actualización: 20 de diciembre de 2026</p>
     <h3>1. Quiénes somos</h3>
     <p><b>Papelería, Bisutería Y Novedades La Chispita</b> (en adelante, «La Chispita»), con domicilio en C. 134 x 55 y 53, Col. El Porvenir, Mérida, Yucatán, México. Contacto: WhatsApp <a href="https://wa.me/529992281699" target="_blank" rel="noopener">+52 999 228 1699</a>, en el horario que aparece en esta app. Al usar esta tienda en línea aceptas estos términos.</p>
     <h3>2. Precios</h3>
@@ -390,9 +388,9 @@
       <li><b>Pago:</b> la forma de pago se acuerda por WhatsApp al confirmar. Esta app no cobra ni pide datos de tarjetas. Nunca te pediremos contraseñas ni códigos de verificación.</li>
     </ul>
     <h3>5. Fotos y descripciones</h3>
-    <p>Procuramos que fotos y descripciones sean fieles al producto. El color puede verse un poco distinto según tu pantalla. Si lo que recibes no corresponde a lo publicado, aplica la <button type="button" class="linkish" data-legal="devoluciones">política de cambios y devoluciones</button>.</p>
-    <h3>6. Cambios, devoluciones y garantía</h3>
-    <p>Consulta la <button type="button" class="linkish" data-legal="devoluciones">política de cambios y devoluciones</button>.</p>
+    <p>Procuramos que fotos y descripciones sean fieles al producto. El color puede verse un poco distinto según tu pantalla.</p>
+    <h3>6. Sin cambios ni devoluciones</h3>
+    <p><b>No hacemos cambios ni devoluciones.</b> Revisa tu producto al recogerlo o al recibirlo. Si llega dañado o no es el que pediste, avísanos en ese momento por WhatsApp para resolverlo.</p>
     <h3>7. Uso del sitio</h3>
     <ul>
       <li>Hacemos lo posible para que la tienda funcione siempre, pero puede haber pausas por mantenimiento o fallas de internet ajenas a nosotros. En ese caso puedes pedir directo por WhatsApp o en el local.</li>
@@ -404,31 +402,9 @@
     <h3>9. Leyes aplicables y cambios</h3>
     <p>Estos términos se rigen por las leyes de México. Para cualquier controversia, las partes se someten a PROFECO y a los tribunales competentes de Mérida, Yucatán. Podemos actualizar estos términos; la versión vigente es la publicada aquí, con su fecha, y aplica a los pedidos enviados después de esa fecha.</p>
   </template>
-  <template id="legal-devoluciones">
-    <h2>Cambios, devoluciones y garantía</h2>
-    <p class="small muted">Última actualización: 19 de diciembre de 2026</p>
-    <h3>Producto defectuoso o equivocado</h3>
-    <p>Si tu producto llegó dañado, con defecto de fábrica o no es el que pediste, avísanos por WhatsApp <a href="https://wa.me/529992281699" target="_blank" rel="noopener">+52 999 228 1699</a> y tráelo (o lo recogemos si fue entrega a domicilio). Tú eliges: <b>cambio por uno igual, reparación o devolución de tu dinero</b>, como marca la Ley Federal de Protección al Consumidor. Esto aplica a <b>todos</b> los productos, incluidos los de oferta, aretes y piercings.</p>
-    <h3>Cambio porque ya no lo quieres</h3>
-    <ul>
-      <li>Tienes <b>3 días naturales</b> desde tu compra o desde que recibes tu pedido.</li>
-      <li>El producto debe estar <b>sin uso, completo y en su empaque original</b>, con tu ticket o el mensaje de tu pedido.</li>
-      <li>Se cambia por <b>otro producto</b> del mismo precio, o pagas la diferencia si eliges uno de mayor precio. En este caso no se devuelve dinero.</li>
-    </ul>
-    <h3>Productos sin cambio (salvo defecto)</h3>
-    <ul>
-      <li>Aretes y piercings, por higiene.</li>
-      <li>Productos en oferta o con descuento.</li>
-      <li>Productos abiertos o usados (por ejemplo, cuadernos escritos, pegamento o pinturas abiertas).</li>
-    </ul>
-    <h3>Pedidos con entrega a domicilio</h3>
-    <p>Además de lo anterior, si tu pedido te lo llevamos a domicilio, la ley te da <b>5 días hábiles</b> desde que lo recibes para arrepentirte de la compra (artículo 56 de la Ley Federal de Protección al Consumidor). Avísanos por WhatsApp y entrega el producto sin uso y en su empaque; te devolvemos tu dinero. El costo de regresar el producto corre por tu cuenta.</p>
-    <h3>Cómo pedir un cambio</h3>
-    <p>Escríbenos por WhatsApp con tu nombre, el producto y una foto si tiene defecto, o ven al local en nuestro horario. Te respondemos lo antes posible.</p>
-  </template>
   <template id="legal-privacidad">
     <h2>Aviso de privacidad</h2>
-    <p class="small muted">Última actualización: 19 de diciembre de 2026</p>
+    <p class="small muted">Última actualización: 20 de diciembre de 2026</p>
     <h3>Responsable</h3>
     <p><b>Papelería, Bisutería Y Novedades La Chispita</b>, con domicilio en C. 134 x 55 y 53, Col. El Porvenir, Mérida, Yucatán, México, es responsable del tratamiento de tus datos personales, conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares. Contacto para privacidad: WhatsApp <a href="https://wa.me/529992281699" target="_blank" rel="noopener">+52 999 228 1699</a>.</p>
     <h3>Qué datos tratamos</h3>
@@ -439,13 +415,13 @@
     </ul>
     <p>No pedimos datos sensibles, ni datos bancarios o de tarjetas.</p>
     <h3>Para qué los usamos</h3>
-    <p>Únicamente para <b>preparar, confirmar, cobrar y entregar tu pedido</b>, y para atender cambios, devoluciones o aclaraciones. No los usamos para publicidad, no los vendemos y no hacemos perfiles.</p>
+    <p>Únicamente para <b>preparar, confirmar, cobrar y entregar tu pedido</b>, y para atender aclaraciones. No los usamos para publicidad, no los vendemos y no hacemos perfiles.</p>
     <h3>Con quién se comparten</h3>
     <p>No transferimos tus datos a terceros. Los mensajes viajan por WhatsApp (Meta), que los trata según sus propias políticas, y la página está alojada en Cloudflare, que actúa solo como proveedor técnico. Solo los entregaríamos a una autoridad si la ley lo exige.</p>
     <h3>En tu dispositivo</h3>
     <p>Esta app guarda tu carrito y, para no volver a escribirlos, tus datos de entrega en tu propio teléfono o computadora; no en nuestros servidores. Puedes borrarlos cuando quieras (ver <button type="button" class="linkish" data-legal="cookies">Cookies y almacenamiento</button>).</p>
     <h3>Cuánto tiempo los conservamos</h3>
-    <p>Solo el tiempo necesario para atender tu pedido y posibles cambios o aclaraciones. Después puedes pedirnos que borremos la conversación.</p>
+    <p>Solo el tiempo necesario para atender tu pedido y posibles aclaraciones. Después puedes pedirnos que borremos la conversación.</p>
     <h3>Tus derechos (ARCO) y cómo retirar tu consentimiento</h3>
     <p>Puedes <b>Acceder</b> a tus datos, <b>Rectificarlos</b>, <b>Cancelarlos</b> (borrarlos) u <b>Oponerte</b> a su uso, y también retirar tu consentimiento. Escríbenos por WhatsApp indicando tu nombre, tu teléfono y qué deseas. Te respondemos en un máximo de 20 días hábiles. Si consideras que no atendimos tu solicitud, puedes acudir a la autoridad de protección de datos personales (Secretaría Anticorrupción y Buen Gobierno).</p>
     <h3>Cambios a este aviso</h3>
@@ -453,7 +429,7 @@
   </template>
   <template id="legal-cookies">
     <h2>Cookies y almacenamiento</h2>
-    <p class="small muted">Última actualización: 19 de diciembre de 2026</p>
+    <p class="small muted">Última actualización: 20 de diciembre de 2026</p>
     <p><b>No usamos cookies de publicidad, de rastreo ni de redes sociales</b> (como Google Analytics o el píxel de Meta). Por eso no te pedimos aceptar cookies opcionales: no hay. Solo usamos lo esencial para que la tienda funcione:</p>
     <ul>
       <li><b>Carrito</b> (en tu dispositivo): para que no pierdas tus productos al cerrar la página.</li>
